@@ -97,15 +97,15 @@ def test_tournament_section() -> None:
 def test_tournament_section_parsing_error() -> None:
     """Test whether the tournament section throws parsing errors for wrongly formatted lines."""
     lines = ["012 Swiss Tournament", "012 Round Robin Tournament"]
+    trf_lines = [TrfLine(0, line) for line in lines]
 
     with pytest.raises(ParsingError):
-        trf_lines = [TrfLine(0, line) for line in lines]
         TournamentSection.from_lines(trf_lines)
 
     lines = ["132 "]
+    trf_lines = [TrfLine(i, line) for i, line in enumerate(lines)]
 
     with pytest.raises(ParsingError):
-        trf_lines = [TrfLine(i, line) for i, line in enumerate(lines)]
         TournamentSection.from_lines(trf_lines)
 
 
@@ -205,20 +205,21 @@ def test_x_section_parsing_error() -> None:
     ]
 
     for line in individual_lines:
+        trf_lines = [TrfLine(0, rounds_line), TrfLine(1, line)]
+
         with pytest.raises(ParsingError):
-            trf_lines = [TrfLine(0, rounds_line), TrfLine(1, line)]
             XSection.from_lines(trf_lines)
 
     lines = ["XXA    1  1.0  1.0  0.0  0.0  0.0", "XXA    1  2.0  2.0  1.0  0.0  0.0"]
+    trf_lines = [TrfLine(0, rounds_line)] + [TrfLine(i + 1, line) for i, line in enumerate(lines)]
 
     with pytest.raises(ParsingError):
-        trf_lines = [TrfLine(0, rounds_line)] + [TrfLine(i + 1, line) for i, line in enumerate(lines)]
         XSection.from_lines(trf_lines)
 
     lines = ["XXC white1", "XXC rank"]
+    trf_lines = [TrfLine(0, rounds_line)] + [TrfLine(i + 1, line) for i, line in enumerate(lines)]
 
     with pytest.raises(ParsingError):
-        trf_lines = [TrfLine(0, rounds_line)] + [TrfLine(i + 1, line) for i, line in enumerate(lines)]
         XSection.from_lines(trf_lines)
 
 

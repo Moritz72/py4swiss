@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Self
 
+import typing_extensions
 from pydantic import BaseModel
 
 
@@ -17,12 +18,14 @@ class Pairing(BaseModel):
     white: int
     black: int
 
+    @typing_extensions.override
     def __eq__(self, other: object) -> bool:
         """Check whether given pairings are identical."""
         if not isinstance(other, Pairing):  # pragma: no cover
             return NotImplemented
         return self.white == other.white and self.black == other.black
 
+    @typing_extensions.override
     def __hash__(self) -> int:
         """Return the hash of the player IDs."""
         return hash((self.white, self.black))

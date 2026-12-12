@@ -1,3 +1,5 @@
+import typing_extensions
+
 from py4swiss.engines.common import Pairing, PairingEngine
 from py4swiss.engines.dubov.bracket import Bracket
 from py4swiss.engines.dubov.bye_matcher import ByeMatcher
@@ -57,6 +59,7 @@ class Engine(PairingEngine):
         return pairer.get_player_pairs()
 
     @classmethod
+    @typing_extensions.override
     def generate_pairings(cls, trf: ParsedTrf) -> list[Pairing]:
         """Return the round pairing of the next round for the given TRF."""
         number_of_rounds = trf.x_section.number_of_rounds
@@ -88,5 +91,5 @@ class Engine(PairingEngine):
             player_pairs.extend(bracket_pairings)
 
         # Determine the round pairing from the bracket pairings with the correct order.
-        player_pairs.sort(key=lambda player_pair: cls._get_player_pair_score(player_pair), reverse=True)
+        player_pairs.sort(key=cls._get_player_pair_score, reverse=True)
         return [cls._get_pairing(player_pair) for player_pair in player_pairs]

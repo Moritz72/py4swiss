@@ -1,8 +1,7 @@
-from py4swiss.engines.dutch.criteria.abstract import AbsoluteCriterion
 from py4swiss.engines.dutch.player import Player
 
 
-class C1(AbsoluteCriterion):
+class C1:
     """
     Implementation of the absolute criterion C.1.
 

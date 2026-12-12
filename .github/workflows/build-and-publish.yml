@@ -3,53 +3,55 @@ name: Build and Publish Wheels
 on:
   release:
     types: [published]
+  workflow_dispatch:
+
+permissions: {}
 
 jobs:
   build:
+    name: Build wheels (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-
-    runs-on: ${{ matrix.os }}
 
     permissions:
       contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Set up Python (macOS / Windows only)
-        if: ${{ matrix.os != 'ubuntu-latest' }}
-        uses: actions/setup-python@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: 3.11
+          persist-credentials: false
 
-      - name: Upgrade pip and install build tools
-        run: |
-          python -m pip install --upgrade pip setuptools wheel twine cibuildwheel pybind11
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: latest-known
+          require-checksums: true
+          enable-cache: false # avoid cache poisoning in release builds
 
       - name: Build wheels
         env:
-          CIBW_BUILD: "cp311-* cp312-* cp313-* cp314-*"
-          CIBW_SKIP: ""
-          CIBW_PLATFORM: ${{ matrix.os == 'windows-latest' && 'windows' || matrix.os == 'macos-latest' && 'macos' || 'linux' }}
-        run: |
-          cibuildwheel --output-dir dist
+          CIBW_BUILD: "cp311-* cp312-* cp313-* cp314-* cp315-*"
+        run: uvx --python 3.14 cibuildwheel@4.3.5 --output-dir dist
 
       - name: Upload wheels artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: dist-${{ matrix.os }}
-          path: dist
+          path: dist/*.whl
+          if-no-files-found: error
 
   publish:
+    name: Publish to PyPI
+    if: github.event_name == 'release'
     needs: build
-
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
       id-token: write
 
     environment:
@@ -57,31 +59,15 @@ jobs:
       url: https://pypi.org/p/py4swiss
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - name: Download all wheels
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          pattern: dist-*
           path: dist
+          merge-multiple: true
 
-      - name: Show downloaded artifact structure
-        run: |
-          echo "== Top-level structure =="
-          ls -la dist
-          echo ""
-          echo "== Recursive listing =="
-          ls -laR dist || true
-
-      - name: Flatten all distributions
-        run: |
-          mkdir -p all_dists
-          find dist -type f \( -name "*.whl" -o -name "*.tar.gz" -o -name "*.zip" \) -exec cp {} all_dists/ \;
-          echo ""
-          echo "== Files to publish =="
-          ls -la all_dists
+      - name: Show files to publish
+        run: ls -la dist
 
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: all_dists
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

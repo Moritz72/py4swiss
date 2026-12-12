@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class TeamCode(str, Enum):
+class TeamCode(StrEnum):
     """TRF team codes."""
 
     TEAM = "013"

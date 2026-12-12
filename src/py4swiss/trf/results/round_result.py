@@ -80,8 +80,5 @@ class RoundResult(BaseModel):
 
     def to_string(self) -> str:
         """Return a TRF conform string representation of the given instance."""
-        if self.id == 0:
-            id_string = self.ID_LENGTH * "0"
-        else:
-            id_string = str(self.id).rjust(self.ID_LENGTH)
+        id_string = self.ID_LENGTH * "0" if self.id == 0 else str(self.id).rjust(self.ID_LENGTH)
         return f"{id_string} {self.color.value} {self.result.value}"

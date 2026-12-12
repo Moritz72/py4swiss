@@ -2,6 +2,8 @@ import random
 from abc import ABC, abstractmethod
 from pathlib import Path
 
+import typing_extensions
+
 from py4swiss.engines.common import Pairing
 from py4swiss.trf import ParsedTrf
 from py4swiss.trf.codes import PlayerCode
@@ -26,6 +28,7 @@ class PairingEngineComparer(ABC):
         client_1: type[PairingEngineClient],
         client_2: type[PairingEngineClient],
         tmp_path: Path,
+        *,
         strict: bool = True,
     ) -> None:
         """Initialze a new pairing engine comparer."""
@@ -80,19 +83,23 @@ class PairingEngineComparer(ABC):
             for i in range(1, n + 1)
         ]
 
-    def _add_result(self, player: PlayerSection, round_result: RoundResult, score_system: ScoringPointSystem) -> None:
+    def _add_result(
+        self,
+        player: PlayerSection,
+        round_result: RoundResult,
+        score_system: ScoringPointSystem,
+    ) -> None:
         """Add the given result to the given player."""
         player.results.append(round_result)
         player.points_times_ten += score_system.get_points_times_ten(round_result)
 
-    def _add_byes(self, trf: ParsedTrf) -> None:
+    def _add_byes(self, trf: ParsedTrf) -> None:  # noqa: ARG002
         """Assign byes to the players that will not participate in the next round."""
         return
 
     @abstractmethod
     def _add_results(self, trf: ParsedTrf, pairings: list[Pairing]) -> None:
         """Add results to the players involved in the given pairings."""
-        pass
 
 
 class RandomResultsComparer(PairingEngineComparer):
@@ -132,6 +139,7 @@ class RandomResultsComparer(PairingEngineComparer):
             self._add_result(player_1, round_result_1, score_system)
             self._add_result(player_2, round_result_2, score_system)
 
+    @typing_extensions.override
     def _add_results(self, trf: ParsedTrf, pairings: list[Pairing]) -> None:
         """Add random results to the players involved in the given pairings."""
         for pairing in pairings:
@@ -158,12 +166,14 @@ class RandomResultsComparerWithForfeits(RandomResultsComparer):
         client_2: type[PairingEngineClient],
         tmp_path: Path,
         forfeit_ratio: float,
+        *,
         strict: bool = True,
     ) -> None:
         """Initialize a new pairing engine comparer with the given chance of a game being declared a forfeit."""
-        super().__init__(client_1, client_2, tmp_path, strict)
+        super().__init__(client_1, client_2, tmp_path, strict=strict)
         self.forfeit_ratio: float = forfeit_ratio
 
+    @typing_extensions.override
     def _get_random_result(self) -> tuple[ResultToken, ResultToken]:
         """Return a random pair of result tokens; (win, loss), (draw, draw), (loss, win), or some form of forfeit."""
         if random.random() > self.forfeit_ratio:
@@ -193,10 +203,11 @@ class RandomResultsComparerWithByes(RandomResultsComparer):
         client_2: type[PairingEngineClient],
         tmp_path: Path,
         bye_ratio: float,
+        *,
         strict: bool = True,
     ) -> None:
         """Initialize a new pairing engine comparer with the given chance players being assigned a bye in any round."""
-        super().__init__(client_1, client_2, tmp_path, strict)
+        super().__init__(client_1, client_2, tmp_path, strict=strict)
         self.bye_ratio: float = bye_ratio
 
     def _get_random_bye(self) -> ResultToken | None:
@@ -212,6 +223,7 @@ class RandomResultsComparerWithByes(RandomResultsComparer):
             case _:
                 return ResultToken.ZERO_POINT_BYE
 
+    @typing_extensions.override
     def _add_byes(self, trf: ParsedTrf) -> None:
         """Randomly assign byes to the players."""
         players = trf.player_sections
@@ -234,6 +246,7 @@ class RandomResultsComparerWithShuffle(RandomResultsComparer):
     tournament is shuffled at random beforehand.
     """
 
+    @typing_extensions.override
     def _get_player_sections(self, n: int) -> list[PlayerSection]:
         """Return a list of players sections in a rondom order for the given number."""
         player_sections = super()._get_player_sections(n)

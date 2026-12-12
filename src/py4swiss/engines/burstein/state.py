@@ -43,14 +43,19 @@ class State(BaseModel):
         # Add the sum of all score  bits higher than the current one to itself. By doing this, a binary string of length
         # equal to the score bit total can be subdivided into parts at the resulting bit numbers in order to easily
         # separate occurrences of different scores in order of importance from lowest to highest.
-        for key in sorted(bits, reverse=True):
+        for key in sorted(bits):
             cumulative_bits[key] = running_total
             running_total += bits[key]
 
         return running_total, cumulative_bits
 
     @classmethod
-    def from_data(cls, players: list[Player], forbidden_pairs: set[tuple[int, int]], initial_color: bool) -> Self:
+    def from_data(
+        cls,
+        players: list[Player],
+        forbidden_pairs: set[tuple[int, int]],
+        initial_color: bool,  # noqa: FBT001
+    ) -> Self:
         """Return a bracket given the minimal necessary information."""
         resident_list = [player for player in players if player.role == PlayerRole.RESIDENT]
         lower_list = [player for player in players if player.role == PlayerRole.LOWER]

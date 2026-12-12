@@ -1,10 +1,9 @@
 from py4swiss.engines.burstein.player import Player
 from py4swiss.engines.burstein.state import State
 from py4swiss.engines.common.color_preference import ColorPreferenceSide
-from py4swiss.engines.matching import ColorCriterion
 
 
-class E2(ColorCriterion[Player, State]):
+class E2:
     """
     Implementation of the color criterion E.2.
 
@@ -13,7 +12,7 @@ class E2(ColorCriterion[Player, State]):
     """
 
     @classmethod
-    def evaluate(cls, player_1: Player, player_2: Player, state: State) -> ColorPreferenceSide:
+    def evaluate(cls, player_1: Player, player_2: Player, state: State) -> ColorPreferenceSide:  # noqa: ARG003
         """
         Grant both color preferences, if possible.
 

@@ -1,10 +1,9 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.burstein.player import Player, PlayerRole
 from py4swiss.engines.burstein.state import State
-from py4swiss.engines.matching import QualityCriterion
 
 
-class C7(QualityCriterion[Player, State]):
+class C7:
     """
     Implementation of the quality criterion C.7.
 
@@ -37,7 +36,9 @@ class C7(QualityCriterion[Player, State]):
         # The weight contains all 0s except for a single 1 accounting for the score of the resident involved in thus
         # pair. Thus, in sum this choice of weights will maximize the score of outgoing floaters paired in the lower
         # bracket which means the scores of outgoing floaters in the lower bracket is minimized.
-        if player_1.role == PlayerRole.RESIDENT:
+        if player_1.role == PlayerRole.RESIDENT and player_2.role == PlayerRole.LOWER:
             weight += (zero | 1) << state.resident_score_bit_dict[player_1.points_with_acceleration]
+        elif player_2.role == PlayerRole.RESIDENT and player_1.role == PlayerRole.LOWER:
+            weight += (zero | 1) << state.resident_score_bit_dict[player_2.points_with_acceleration]
 
         return weight

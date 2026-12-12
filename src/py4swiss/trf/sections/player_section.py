@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import IntEnum, StrEnum
 from typing import Self
 
 from pydantic import Field
@@ -9,7 +9,7 @@ from py4swiss.trf.results import RoundResult
 from py4swiss.trf.sections.abstract_section import AbstractSection, Date
 
 
-class Index(int, Enum):
+class Index(IntEnum):
     """Delimiter positions of a player section line of a TRF."""
 
     CODE = 0
@@ -26,14 +26,14 @@ class Index(int, Enum):
     RESULTS = 91
 
 
-class Sex(str, Enum):
+class Sex(StrEnum):
     """Sex of a player."""
 
     MALE = "m"
     FEMALE = "w"
 
 
-class Title(str, Enum):
+class Title(StrEnum):
     """Title of a player."""
 
     GRANDMASTER = "gm"

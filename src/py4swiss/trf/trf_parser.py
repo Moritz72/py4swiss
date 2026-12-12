@@ -17,7 +17,7 @@ class TrfParser:
     """Parser for TRF(x) files as defined by FIDE and javafo."""
 
     @classmethod
-    def _parse_line(cls, index: int, line: str, strict: bool = False) -> TrfLine | None:
+    def _parse_line(cls, index: int, line: str, *, strict: bool = False) -> TrfLine | None:
         """Return a parsed representation of the given line."""
         stripped_line = line.strip()
 
@@ -32,12 +32,12 @@ class TrfParser:
             return None
 
     @classmethod
-    def parse(cls, file_path: Path, strict: bool = False) -> ParsedTrf:
+    def parse(cls, file_path: Path, *, strict: bool = False) -> ParsedTrf:
         """Return a parsed representation of the given TRF(x) file."""
         code_lines_dict = defaultdict(list)
 
         with file_path.open("r", encoding="utf-8") as fh:
-            trf_lines = [cls._parse_line(i, line, strict) for i, line in enumerate(fh)]
+            trf_lines = [cls._parse_line(i, line, strict=strict) for i, line in enumerate(fh)]
 
         for trf_line in trf_lines:
             if trf_line is None:

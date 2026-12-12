@@ -90,7 +90,7 @@ class Bracket(BaseModel):
         resident_list: list[Player],
         lower_list: list[Player],
         round_number: int,
-        collapsed: bool,
+        collapsed: bool,  # noqa: FBT001
     ) -> Self:
         """Return a bracket given the minimal necessary information."""
         score_difference_total_bits, score_difference_bit_dict = cls._get_score_difference_bits(mdp_list, resident_list)

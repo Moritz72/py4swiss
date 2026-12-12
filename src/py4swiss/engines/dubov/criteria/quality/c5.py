@@ -1,10 +1,9 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.dubov.player import Player, PlayerRole
 from py4swiss.engines.dubov.state import State
-from py4swiss.engines.matching import QualityCriterion
 
 
-class C5(QualityCriterion[Player, State]):
+class C5:
     """
     Implementation of the quality criterion C.5.
 
@@ -20,7 +19,13 @@ class C5(QualityCriterion[Player, State]):
         return state.bracket_bits
 
     @classmethod
-    def get_weight(cls, player_1: Player, player_2: Player, zero: DynamicUint, state: State) -> DynamicUint:
+    def get_weight(
+        cls,
+        player_1: Player,
+        player_2: Player,
+        zero: DynamicUint,
+        state: State,  # noqa: ARG003
+    ) -> DynamicUint:
         """Return a weight of 1, if the given players are both residents, else 0."""
         weight = DynamicUint(zero)
 

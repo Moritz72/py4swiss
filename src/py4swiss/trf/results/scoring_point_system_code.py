@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class ScoringPointSystemCode(str, Enum):
+class ScoringPointSystemCode(StrEnum):
     """Codes to configure a scoring system as defined by javafo."""
 
     WIN_WITH_WHITE = "WW"

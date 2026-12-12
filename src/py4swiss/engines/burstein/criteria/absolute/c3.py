@@ -1,9 +1,8 @@
 from py4swiss.engines.burstein.player import Player
 from py4swiss.engines.common import ColorPreferenceStrength
-from py4swiss.engines.matching import AbsoluteCriterion
 
 
-class C3(AbsoluteCriterion[Player]):
+class C3:
     """
     Implementation of the absolute criterion C.3.
 

@@ -1,8 +1,7 @@
-from py4swiss.engines.dutch.criteria.abstract import AbsoluteCriterion
 from py4swiss.engines.dutch.player import Player
 
 
-class C2(AbsoluteCriterion):
+class C2:
     """
     Implementation of the absolute criterion C.2.
 
@@ -12,6 +11,6 @@ class C2(AbsoluteCriterion):
     """
 
     @classmethod
-    def evaluate(cls, player_1: Player, player_2: Player) -> bool:
+    def evaluate(cls, player_1: Player, player_2: Player) -> bool:  # noqa: ARG003
         """Check whether the given player as received a bye or forfeit win. The second argument is unused."""
         return not player_1.bye_received

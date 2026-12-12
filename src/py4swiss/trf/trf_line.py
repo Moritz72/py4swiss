@@ -1,3 +1,5 @@
+import typing_extensions
+
 from py4swiss.trf.codes import (
     CODE_LENGTH,
     PLAYER_CODES,
@@ -27,6 +29,7 @@ class TrfLine:
         self.code_type: type[Code] = self._get_code_type(self.code, self.row)
         self.content: str = string[CODE_LENGTH + 1 :]
 
+    @typing_extensions.override
     def __str__(self) -> str:
         """Return a string representation of the given line."""
         return f"{self.code} {self.content}"

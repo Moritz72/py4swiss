@@ -1,8 +1,7 @@
 from py4swiss.engines.dubov.player import Player
-from py4swiss.engines.matching import AbsoluteCriterion
 
 
-class C2(AbsoluteCriterion[Player]):
+class C2:
     """
     Implementation of the absolute criterion C.2.
 
@@ -13,6 +12,6 @@ class C2(AbsoluteCriterion[Player]):
     """
 
     @classmethod
-    def evaluate(cls, player_1: Player, player_2: Player) -> bool:
+    def evaluate(cls, player_1: Player, player_2: Player) -> bool:  # noqa: ARG003
         """Check whether the given player has received a pairing-allocated bye or has similar unplayed rounds."""
         return not player_1.bye_received

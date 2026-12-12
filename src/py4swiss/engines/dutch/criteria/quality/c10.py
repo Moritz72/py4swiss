@@ -1,10 +1,9 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.dutch.bracket import Bracket
-from py4swiss.engines.dutch.criteria.abstract import QualityCriterion
 from py4swiss.engines.dutch.player import Player, PlayerRole
 
 
-class C10(QualityCriterion):
+class C10:
     """
     Implementation of the quality criterion C.10.
 
@@ -19,7 +18,13 @@ class C10(QualityCriterion):
         return bracket.bracket_bits
 
     @classmethod
-    def get_weight(cls, player_1: Player, player_2: Player, zero: DynamicUint, bracket: Bracket) -> DynamicUint:
+    def get_weight(
+        cls,
+        player_1: Player,
+        player_2: Player,
+        zero: DynamicUint,
+        bracket: Bracket,  # noqa: ARG003
+    ) -> DynamicUint:
         """
         Return a weight of 1 except for some special cases.
 

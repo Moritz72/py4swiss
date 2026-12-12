@@ -1,9 +1,8 @@
 from py4swiss.engines.common import ColorPreferenceSide
-from py4swiss.engines.dutch.criteria.abstract import ColorCriterion
 from py4swiss.engines.dutch.player import Player
 
 
-class E3(ColorCriterion):
+class E3:
     """
     Implementation of the color criterion E.3.
 

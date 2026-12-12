@@ -1,10 +1,9 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.burstein.player import Player, PlayerRole
 from py4swiss.engines.burstein.state import State
-from py4swiss.engines.matching import QualityCriterion
 
 
-class C8(QualityCriterion[Player, State]):
+class C8:
     """
     Implementation of the quality criterion C.8.
 
@@ -19,7 +18,13 @@ class C8(QualityCriterion[Player, State]):
         return state.bracket_bits
 
     @classmethod
-    def get_weight(cls, player_1: Player, player_2: Player, zero: DynamicUint, state: State) -> DynamicUint:
+    def get_weight(
+        cls,
+        player_1: Player,
+        player_2: Player,
+        zero: DynamicUint,
+        state: State,  # noqa: ARG003
+    ) -> DynamicUint:
         """
         Return a weight of 1 except for some special cases.
 

@@ -92,7 +92,7 @@ class State(BaseModel):
         round_number: int,
         number_of_rounds: int,
         forbidden_pairs: set[tuple[int, int]],
-        initial_color: bool,
+        initial_color: bool,  # noqa: FBT001
     ) -> Self:
         """Return a bracket given the minimal necessary information."""
         score_difference_total_bits, score_difference_bit_dict = cls._get_score_difference_bits(players)

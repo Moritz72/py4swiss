@@ -27,12 +27,12 @@ def test_pairing_error() -> None:
     """Test whether reading invalid pairing files throws pairing errors."""
     pairings_file = DATA_DIRECTORY / "malformed_pairings.txt"
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid pair"):
         Pairing.from_file(pairings_file)
 
     pairings_file = DATA_DIRECTORY / "non_distinct_pairings.txt"
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid pair"):
         Pairing.from_file(pairings_file)
 
 

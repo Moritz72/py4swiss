@@ -1,9 +1,8 @@
 from py4swiss.engines.common import ColorPreferenceStrength
-from py4swiss.engines.dutch.criteria.abstract import AbsoluteCriterion
 from py4swiss.engines.dutch.player import Player
 
 
-class C3(AbsoluteCriterion):
+class C3:
     """
     Implementation of the absolute criterion C.3.
 

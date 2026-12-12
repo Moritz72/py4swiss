@@ -24,4 +24,3 @@ class PairingEngine(ABC):
     @abstractmethod
     def generate_pairings(cls, trf: ParsedTrf) -> list[Pairing]:
         """Return the round pairing of the next round for the given TRF."""
-        pass  # pragma: no cover

@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class XCode(str, Enum):
+class XCode(StrEnum):
     """javafo specific codes."""
 
     ROUNDS = "XXR"

@@ -1,3 +1,6 @@
+import typing_extensions
+
+
 class LineError(Exception):
     """Parsing error in a line of a TRF file."""
 
@@ -18,6 +21,7 @@ class ParsingError(Exception):
         self.column = column
         super().__init__(self.__str__())
 
+    @typing_extensions.override
     def __str__(self) -> str:
         """Return the exact location of the cause of the exception."""
         location = ""
@@ -30,5 +34,3 @@ class ParsingError(Exception):
 
 class ConsistencyError(Exception):
     """Error due to inconsistent input in a TRF."""
-
-    pass
