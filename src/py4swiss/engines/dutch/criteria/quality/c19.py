@@ -1,11 +1,10 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.common import Float
 from py4swiss.engines.dutch.bracket import Bracket
-from py4swiss.engines.dutch.criteria.abstract import QualityCriterion
 from py4swiss.engines.dutch.player import Player, PlayerRole
 
 
-class C19(QualityCriterion):
+class C19:
     """
     Implementation of the quality criterion C.19.
 

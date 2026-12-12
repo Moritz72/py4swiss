@@ -1,18 +1,19 @@
 [project]
 name = "py4swiss"
-version = "0.3.1"
+version = "0.3.2"
+requires-python = ">=3.11"
 description = "A package to pair swiss tournaments"
 readme = "README.md"
 authors = [{ name = "Moritz Eckert", email = "MoritzEckert@web.de" }]
-license = { text = "MIT" }
+license = "MIT"
 keywords = ["swiss", "pairing", "chess", "tournament"]
 dependencies = [
-    "pydantic>=2.11.9"
+    "pydantic>=2.11.9",
+    "typing_extensions>=4.0.0",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Games/Entertainment :: Board Games"
 ]
@@ -23,11 +24,12 @@ Repository = "https://github.com/Moritz72/py4swiss"
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=7.2",
+    "pybind11>=2.6.0",
+    "pytest>=7.2.0",
     "pytest-cov>=7.0.0",
-    "mypy>=1.0",
-    "ruff>=0.14",
-    "black>=24.0"
+    "ruff>=0.14.0",
+    "setuptools>=61.0.0",
+    "ty>=1.0.0",
 ]
 
 [project.scripts]
@@ -46,17 +48,10 @@ where = ["src"]
 [tool.setuptools]
 package-dir = {"" = "src"}
 
-[tool.mypy]
-files = ["src/py4swiss", "tests"]
-strict = true
-
-[[tool.mypy.overrides]]
-module = "pytest"
-ignore_missing_imports = true
-
 [tool.ruff]
 src = ["src/py4swiss", "tests"]
 target-version = "py311"
+line-length = 120
 
 [tool.ruff.format]
 quote-style = "double"
@@ -70,35 +65,20 @@ known-first-party = ["py4swiss"]
 [tool.ruff.lint]
 fixable = ["ALL"]
 unfixable = []
-select = [
-  "E",    # pycodestyle (errors)
-  "W",    # pycodestyle warnings (e.g., whitespace)
-  "F",    # pyflakes
-  "I",    # isort
-  "B",    # flake8-bugbear
-  "UP",   # pyupgrade
-  "C4",   # flake8-comprehensions
-  "N",    # pep8-naming
-  "S",    # flake8-bandit (security)
-  "TCH",  # flake8-type-checking
-  "TID",  # tidy imports
-  "PL",   # pylint-like rules
-  "D",    # pydocstyle (docstring conventions)
-  "Q",    # flake8-quotes (consistent quotes)
-  "SIM",  # flake8-simplify (simpler conditionals)
-  "RET",  # flake8-return (consistent, explicit returns)
-  "PERF", # perflint (obvious performance footguns)
-  "RUF",  # Ruff-native rules (modern Python best practices)
-  "ANN",  # type annotation enforcement
-  "EM",  # exception message style
-]
+select = ["ALL"]
 ignore = [
-  "D100",  # module docstring
-  "D104",  # package docstring
-  "D203",  # blank line before class
-  "D212",  # multi line summary first line
-  "E501",  # line length
+    "D100",    # module docstring
+    "D104",    # package docstring
+    "D203",    # blank line before class
+    "D212",    # multi line summary first line
+    "E501",    # line length
+    "COM812",  # trailing comma
+    "PYI021",  # docstrings in stubs
+    "CPY",     # copyright
 ]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 20
 
 [tool.ruff.lint.pylint]
 max-args = 10
@@ -112,21 +92,5 @@ max-statements = 60
     "S603",
 ]
 
-[tool.black]
-line-length = 120
-target-version = ['py311']
-skip-string-normalization = false
-include = '\.pyi?$'
-exclude = '''
-/(
-    \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | _build
-  | buck-out
-  | build
-  | dist
-)/
-'''
+[tool.ty]
+rules = { all = "error" }

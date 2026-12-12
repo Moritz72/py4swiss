@@ -66,7 +66,7 @@ class Pairer:
             # Incentivize the resident being paired with other residents in order. Pairing with the lowest ranked
             # available player is incentivized the most, while pairing with the highest is incentivized the least. This
             # ensures that the player is paired with the highest ranked player out of all possible choices.
-            self._matcher.add_to_weights(resident, self._resident_list[i + 1 :], 0, increment=True)
+            self._matcher.add_to_weights(resident, self._resident_list[i + 1 :], 1, increment=True)
             self._matcher.update_matching()
 
             match = self._matcher.matching[resident]

@@ -55,7 +55,7 @@ class AbstractSection(BaseModel, ABC):
     def _serialize_integers(integers: list[int], padding: int = 0) -> str:
         """Return a string representation of the given integer list with optional padding."""
         parts = [AbstractSection._serialize_integer(integer, padding) for integer in integers]
-        return " ".join([part for part in parts if part is not None])
+        return " ".join(parts)
 
     @staticmethod
     def _serialize_decimal(decimal: int | None, padding: int = 0, decimal_places: int = 1) -> str:
@@ -67,19 +67,15 @@ class AbstractSection(BaseModel, ABC):
     def _serialize_decimals(decimals: list[int], padding: int = 0, decimal_places: int = 1) -> str:
         """Return a string representation of the given decimal list with optional padding."""
         parts = [AbstractSection._serialize_decimal(decimal, padding, decimal_places) for decimal in decimals]
-        return " ".join([part for part in parts if part is not None])
+        return " ".join(parts)
 
     @staticmethod
-    def _serialize_date(date: Date | None, short: bool = False) -> str:
+    def _serialize_date(date: Date | None, *, short: bool = False) -> str:
         """Return a string representation of the given date."""
         if date is None:
             return Date.LENGTH * ""
 
-        if short:
-            year_string = str(date.year).zfill(Date.YEAR_LENGTH_SHORT)
-        else:
-            year_string = str(date.year).zfill(Date.YEAR_LENGTH)
-
+        year_string = str(date.year).zfill(Date.YEAR_LENGTH_SHORT) if short else str(date.year).zfill(Date.YEAR_LENGTH)
         month_string = str(date.month).zfill(Date.MONTH_LENGTH)
         day_string = str(date.day).zfill(Date.DAY_LENGTH)
 
@@ -134,11 +130,13 @@ class AbstractSection(BaseModel, ABC):
         if not bool(string.strip()):
             return None
 
-        try:
-            dot_index = -decimal_places - 1
-            if string[dot_index] != ".":
-                raise ValueError
+        dot_index = -decimal_places - 1
 
+        if len(string) < decimal_places + 1 or string[dot_index] != ".":
+            error_message = f"Invalid decimal '{string}'"
+            raise LineError(error_message, column=index + 1)
+
+        try:
             integer_part = int(string[:dot_index].lstrip() or "0")
             decimal_part = int(string[dot_index + 1 :])
             return cast("int", integer_part * pow(10, decimal_places) + decimal_part)
@@ -162,7 +160,7 @@ class AbstractSection(BaseModel, ABC):
         return decimals
 
     @staticmethod
-    def _deserialize_date(string: str, index: int = 0, short: bool = False) -> Date | None:
+    def _deserialize_date(string: str, index: int = 0, *, short: bool = False) -> Date | None:
         """Convert the given string to a date (or None in case of an empty string)."""
         if not bool(string.strip()):
             return None

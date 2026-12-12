@@ -1,8 +1,7 @@
 from py4swiss.engines.dubov.player import Player
-from py4swiss.engines.matching import AbsoluteCriterion
 
 
-class C1(AbsoluteCriterion[Player]):
+class C1:
     """
     Implementation of the absolute criterion C.1.
 

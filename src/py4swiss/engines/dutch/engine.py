@@ -1,3 +1,5 @@
+import typing_extensions
+
 from py4swiss.engines.common import Pairing, PairingEngine, PairingError
 from py4swiss.engines.dutch.bracket import BracketPairer, Brackets
 from py4swiss.engines.dutch.player import Player, get_player_infos_from_trf
@@ -63,6 +65,7 @@ class Engine(PairingEngine):
         return bracket_pairer.get_player_pairs()
 
     @classmethod
+    @typing_extensions.override
     def generate_pairings(cls, trf: ParsedTrf) -> list[Pairing]:
         """Return the round pairing of the next round for the given TRF."""
         player_pairs = []
@@ -83,7 +86,7 @@ class Engine(PairingEngine):
         # Determine bracket pairings and save the results until there are none left.
         while not brackets.is_finished():
             bracket_state = brackets.get_current_bracket()
-            bracket_pairer = BracketPairer(bracket_state, validity_matcher, initial_color)
+            bracket_pairer = BracketPairer(bracket_state, validity_matcher, initial_color=initial_color)
             bracket_pairings = cls._get_bracket_pairs(bracket_pairer)
 
             if bracket_pairings is None:
@@ -93,5 +96,5 @@ class Engine(PairingEngine):
                 player_pairs.extend(bracket_pairings)
 
         # Determine the round pairing from the bracket pairings with the correct order.
-        player_pairs.sort(key=lambda player_pair: cls._get_player_pair_score(player_pair), reverse=True)
+        player_pairs.sort(key=cls._get_player_pair_score, reverse=True)
         return [cls._get_pairing(player_pair) for player_pair in player_pairs]

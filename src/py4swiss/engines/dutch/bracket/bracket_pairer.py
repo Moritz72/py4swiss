@@ -22,7 +22,7 @@ class BracketPairer:
         - If completion is possible, retrieve the chosen pairings after determining colors
     """
 
-    def __init__(self, state: Bracket, validity_matcher: ValidityMatcher, initial_color: bool) -> None:
+    def __init__(self, state: Bracket, validity_matcher: ValidityMatcher, *, initial_color: bool) -> None:
         """Initialize a new bracket matcher along with the heterogeneous and homogeneous brackets."""
         self._bracket: Bracket = state
         self._validity_matcher: ValidityMatcher = validity_matcher
@@ -38,7 +38,7 @@ class BracketPairer:
         self._exchanges: int = 0
 
     @staticmethod
-    def _get_player_pair(player_1: Player, player_2: Player, initial_color: bool) -> tuple[Player, Player]:
+    def _get_player_pair(player_1: Player, player_2: Player, *, initial_color: bool) -> tuple[Player, Player]:
         """
         Return a tuple of the given players.
 
@@ -323,10 +323,10 @@ class BracketPairer:
                 continue
             # Avoid counting each pair twice.
             if player_1 > player_2:
-                player_pairs.append(self._get_player_pair(player_1, player_2, self._initial_color))
+                player_pairs.append(self._get_player_pair(player_1, player_2, initial_color=self._initial_color))
             # If the current bracket is the LPB, there might be one unpaired player left in the bracket. This player
             # will consequently receive the pairing-allocated bye.
             if player_1.number == player_2.number and self._bracket.last_pairing_bracket:
-                player_pairs.append(self._get_player_pair(player_1, player_2, self._initial_color))
+                player_pairs.append(self._get_player_pair(player_1, player_2, initial_color=self._initial_color))
 
         return player_pairs

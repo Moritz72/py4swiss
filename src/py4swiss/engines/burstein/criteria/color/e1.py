@@ -1,10 +1,9 @@
 from py4swiss.engines.burstein.player import Player
 from py4swiss.engines.burstein.state import State
 from py4swiss.engines.common import ColorPreferenceSide
-from py4swiss.engines.matching import ColorCriterion
 
 
-class E1(ColorCriterion[Player, State]):
+class E1:
     """
     Implementation of the color criterion E.1.
 
@@ -33,10 +32,7 @@ class E1(ColorCriterion[Player, State]):
             player_1, player_2 = player_2, player_1
             swap_side = not swap_side
 
-        if bool(player_1.number % 2):
-            side = ColorPreferenceSide.WHITE
-        else:
-            side = ColorPreferenceSide.BLACK
+        side = ColorPreferenceSide.WHITE if bool(player_1.number % 2) else ColorPreferenceSide.BLACK
 
         if swap_side:
             side = side.get_opposite()

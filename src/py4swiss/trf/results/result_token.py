@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ResultToken(str, Enum):
+class ResultToken(StrEnum):
     """Result in a round result of a player."""
 
     FORFEIT_LOSS = "-"

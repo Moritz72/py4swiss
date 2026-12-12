@@ -1,10 +1,9 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.dubov.player import Player, PlayerRole
 from py4swiss.engines.dubov.state import State
-from py4swiss.engines.matching import QualityCriterion
 
 
-class C6(QualityCriterion[Player, State]):
+class C6:
     """
     Implementation of the quality criterion C.6.
 

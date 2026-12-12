@@ -148,7 +148,7 @@ class BracketMatcher:
         else:
             self._set_weight(i, j, self._weights[i][j] - weight)
 
-    def add_to_weights(self, player: Player, player_list: list[Player], value: int, increment: bool = False) -> None:
+    def add_to_weights(self, player: Player, player_list: list[Player], value: int, *, increment: bool = False) -> None:
         """
         Add the given value to each edge weight between the given player and any player in the given list in order.
 

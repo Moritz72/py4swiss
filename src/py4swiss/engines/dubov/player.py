@@ -4,6 +4,7 @@ from enum import Enum
 from functools import total_ordering
 from typing import TYPE_CHECKING
 
+import typing_extensions
 from pydantic import BaseModel
 
 from py4swiss.engines.common import (
@@ -71,12 +72,14 @@ class Player(BaseModel):
         #    modifications depending on possible late entries or rating adjustments
         return (self.points_with_acceleration, -self.number) < (other.points_with_acceleration, -other.number)
 
+    @typing_extensions.override
     def __eq__(self, other: object) -> bool:
         """Check whether the given players have the same ID."""
         if not isinstance(other, Player):  # pragma: no cover
             return NotImplemented
         return self.id == other.id
 
+    @typing_extensions.override
     def __hash__(self) -> int:
         """Return the hash of the ID."""
         return hash(self.id)
@@ -191,7 +194,7 @@ def get_player_infos_from_trf(trf: ParsedTrf) -> list[Player]:
     #       times (MaxT).
     # 1.8.2 MaxT is a parameter whose value depends on the number of rounds in the tournament (Rnds), and is
     #       computed with the following formula:
-    #           MaxT = 2 + [Rnds/5]
+    #           MaxT = 2 + [Rnds/5]  noqa: ERA001
     #       where [Rnds/5] means Rnds divided by 5 and rounded downwards.
     max_t = 2 + trf.x_section.number_of_rounds // 5
 

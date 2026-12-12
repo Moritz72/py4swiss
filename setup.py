@@ -1,10 +1,10 @@
-import glob
+from pathlib import Path
 
 from pybind11 import get_include
 from pybind11.setup_helpers import Pybind11Extension
 from setuptools import setup
 
-matching_sources = glob.glob("cpp/src/matching/**/*.cpp", recursive=True)
+matching_sources = list(Path("cpp/src/matching").rglob("*.cpp"))
 
 ext_modules = [
     Pybind11Extension(

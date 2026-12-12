@@ -1,10 +1,9 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.dutch.bracket import Bracket
-from py4swiss.engines.dutch.criteria.abstract import QualityCriterion
 from py4swiss.engines.dutch.player import Player, PlayerRole
 
 
-class C7(QualityCriterion):
+class C7:
     """
     Implementation of the quality criterion C.7.
 

@@ -52,11 +52,10 @@ class XSectionConfiguration(BaseModel):
         if self.by_rank:
             items.append("rank")
 
-        if self.first_round_color is not None:
-            if self.first_round_color:
-                items.append("white1")
-            else:
-                items.append("black1")
+        if self.first_round_color:
+            items.append("white1")
+        else:
+            items.append("black1")
 
         return " ".join(items)
 
@@ -211,23 +210,27 @@ class XSection(AbstractSection):
                 player_id, player_accelerations = cls._deserialize_player_accelerations(
                     accelerations_line.content, CODE_LENGTH + 1
                 )
-                if player_id in accelerations:
-                    error_message = f"Acceleration for the player with id '{player_id}' is declared twice"
-                    raise LineError(error_message)
-                accelerations[player_id] = player_accelerations
             except LineError as e:
                 raise ParsingError(e.message, row=accelerations_line.row, column=e.column) from e
+
+            if player_id in accelerations:
+                error_message = f"Acceleration for the player with id '{player_id}' is declared twice"
+                raise ParsingError(error_message, row=accelerations_line.row)
+
+            accelerations[player_id] = player_accelerations
 
         forbidden_pairs = set()
         for forbidden_pairs_line in code_line_dict[XCode.FORBIDDEN_PAIRS]:
             try:
                 ids = tuple(cls._deserialize_integers(forbidden_pairs_line.content, CODE_LENGTH + 1))
-                if len(ids) != 1 + 1:
-                    error_message = f"Invalid forbidden pair '{forbidden_pairs_line.content}'"
-                    raise LineError(error_message, column=CODE_LENGTH + 1)
-                forbidden_pairs.add((ids[0], ids[1]))
             except LineError as e:
                 raise ParsingError(e.message, row=forbidden_pairs_line.row, column=e.column) from e
+
+            if len(ids) != 1 + 1:
+                error_message = f"Invalid forbidden pair '{forbidden_pairs_line.content}'"
+                raise ParsingError(error_message, row=forbidden_pairs_line.row, column=CODE_LENGTH + 1)
+
+            forbidden_pairs.add((ids[0], ids[1]))
 
         return cls(
             number_of_rounds=number_of_rounds,
@@ -266,4 +269,4 @@ class XSection(AbstractSection):
             (XCode.FORBIDDEN_PAIRS, self._serialize_integers(sorted(pair))) for pair in sorted(self.forbidden_pairs)
         )
 
-        return [f"{code.value} {value}" for code, value in code_value_pairs if value is not None]
+        return [f"{code.value} {value}" for code, value in code_value_pairs]

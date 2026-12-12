@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
 
-class ColorToken(str, Enum):
+class ColorToken(StrEnum):
     """Color in a round result of a player."""
 
     WHITE = "w"

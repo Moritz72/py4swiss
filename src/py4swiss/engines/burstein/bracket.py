@@ -27,14 +27,10 @@ class Bracket:
         """Get the largest element of the given integers that is lower than the given bound."""
         return max((integer for integer in integers if integer < bound), default=0)
 
-    def _update_resident_score(self, initial: bool = False) -> None:
+    def _update_resident_score(self, *, initial: bool = False) -> None:
         """Update the resident score for the current bracket."""
         scores = {player.points_with_acceleration for player in self.players}
-
-        if initial:
-            lower_score = sorted(scores, reverse=True)[0]
-        else:
-            lower_score = self._get_maximum_with_bound(scores, self._resident_score)
+        lower_score = max(scores) if initial else self._get_maximum_with_bound(scores, self._resident_score)
 
         self._resident_score = lower_score
 

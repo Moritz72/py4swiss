@@ -1,10 +1,9 @@
 from py4swiss.engines.common.color_preference import ColorPreferenceSide
 from py4swiss.engines.dubov.player import Player
 from py4swiss.engines.dubov.state import State
-from py4swiss.engines.matching import ColorCriterion
 
 
-class E5(ColorCriterion[Player, State]):
+class E5:
     """
     Implementation of the color criterion E.5.
 
@@ -13,7 +12,7 @@ class E5(ColorCriterion[Player, State]):
     """
 
     @classmethod
-    def evaluate(cls, player_1: Player, player_2: Player, state: State) -> ColorPreferenceSide:
+    def evaluate(cls, player_1: Player, player_2: Player, state: State) -> ColorPreferenceSide:  # noqa: ARG003
         """Grant the color preference of the player with the higher rank."""
         if player_1 > player_2 and bool(player_1.color_preference.side):
             return player_1.color_preference.side

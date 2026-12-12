@@ -4,6 +4,7 @@ from enum import Enum
 from functools import total_ordering
 from typing import TYPE_CHECKING
 
+import typing_extensions
 from pydantic import BaseModel
 
 from py4swiss.engines.common import (
@@ -75,12 +76,14 @@ class Player(BaseModel):
 
         return own_score < other_score
 
+    @typing_extensions.override
     def __eq__(self, other: object) -> bool:
         """Check whether the given players have the same ID."""
         if not isinstance(other, Player):  # pragma: no cover
             return NotImplemented
         return self.id == other.id
 
+    @typing_extensions.override
     def __hash__(self) -> int:
         """Return the hash of the ID."""
         return hash(self.id)
