@@ -1,17 +1,17 @@
 import typing_extensions
 
-from py4swiss.engines.common import Pairing, PairingEngine, PairingError
+from py4swiss.engines.common import Pairing, PairingEngine
 from py4swiss.engines.dutch.bracket import BracketPairer, Brackets
+from py4swiss.engines.dutch.bye_matcher import ByeMatcher
 from py4swiss.engines.dutch.player import Player, get_player_infos_from_trf
-from py4swiss.engines.dutch.validity_matcher import ValidityMatcher
 from py4swiss.trf import ParsedTrf
 
 
 class Engine(PairingEngine):
     """
-    A pairing engine implementing the Dutch System according to the FIDE Handbook as of 2025.
+    A pairing engine implementing the Dutch System according to the FIDE Handbook as of 2026.
 
-    See "C.04.3 FIDE (Dutch) System (effective till 31 January 2026)" for reference.
+    See "C.04.3 FIDE (Dutch) System (effective from 1 February 2026)" for reference.
     """
 
     @staticmethod
@@ -19,13 +19,12 @@ class Engine(PairingEngine):
         """Return a score for a pair of players for purpose of sorting the round pairing."""
         player_1, player_2 = player_pair
 
-        # FIDE handbook: "D. Pairing, colour and publishing rules" | 9.
-        # After a pairing is complete, sort the pairs before publishing them.
-        # The sorting criteria are (with descending priority)
-        #
-        # the score of the higher ranked player of the involved pair;
-        # the sum of the scores of both players of the involved pair;
-        # the rank according to the Initial Order (C.04.2.B) of the higher ranked player of the involved pair.
+        # FIDE handbook: "C.04.2 | 3 Pairing, Colour and Publishing Rules | 3.6"
+        # After a pairing is complete, sort the pairs before publishing them. The recommended sorting criteria are (with
+        # descending priority):
+        # 3.6.1 the highest score of the higher ranked participant of the involved pairs;
+        # 3.6.2 the highest sum of the scores of both participants of the involved pairs;
+        # 3.6.3 the smallest TPN of the higher ranked participant of the involved pairs.
 
         # Note that for some reason, here, "score" and "ranked" uses the points without acceleration while in all other
         # cases, like the color criterion E.5, the points with acceleration are used. Or at least that is how
@@ -49,7 +48,7 @@ class Engine(PairingEngine):
         return Pairing(white=player_1.id, black=player_2.id)
 
     @staticmethod
-    def _get_bracket_pairs(bracket_pairer: BracketPairer) -> list[tuple[Player, Player]] | None:
+    def _get_bracket_pairs(bracket_pairer: BracketPairer) -> list[tuple[Player, Player]]:
         """Return the chosen players to be paired in the bracket."""
         bracket_pairer.determine_heterogeneous_s1()
         bracket_pairer.determine_heterogeneous_s2()
@@ -60,8 +59,6 @@ class Engine(PairingEngine):
         bracket_pairer.perform_homogeneous_exchanges()
         bracket_pairer.transpose_homogeneous_s2()
 
-        if not bracket_pairer.check_completion_criterium():
-            return None
         return bracket_pairer.get_player_pairs()
 
     @classmethod
@@ -75,25 +72,25 @@ class Engine(PairingEngine):
         players = get_player_infos_from_trf(trf)
         players.sort(reverse=True)
 
-        validity_matcher = ValidityMatcher(players, trf.x_section.forbidden_pairs)
-        brackets = Brackets(players, round_number)
+        forbidden_pairs = trf.x_section.forbidden_pairs
 
-        # Check whether pairing the next round is possible.
-        if not validity_matcher.is_valid_matching():
-            error_message = "Round can not be paired"
-            raise PairingError(error_message)
+        # Check whether pairing the next round is possible and determine the score of the bye assignee.
+        bye_matcher = ByeMatcher(players, forbidden_pairs)
+        brackets = Brackets(
+            players,
+            round_number,
+            bye_matcher.get_bye_score(),
+            single_downfloater_bye_assignee=bye_matcher.is_single_downfloater_bye_assignee(),
+        )
 
         # Determine bracket pairings and save the results until there are none left.
         while not brackets.is_finished():
             bracket_state = brackets.get_current_bracket()
-            bracket_pairer = BracketPairer(bracket_state, validity_matcher, initial_color=initial_color)
+            bracket_pairer = BracketPairer(bracket_state, forbidden_pairs, initial_color=initial_color)
             bracket_pairings = cls._get_bracket_pairs(bracket_pairer)
 
-            if bracket_pairings is None:
-                brackets.collapse()
-            else:
-                brackets.apply_bracket_pairings(bracket_pairings)
-                player_pairs.extend(bracket_pairings)
+            brackets.apply_bracket_pairings(bracket_pairings, bracket_pairer.get_provisional_matching())
+            player_pairs.extend(bracket_pairings)
 
         # Determine the round pairing from the bracket pairings with the correct order.
         player_pairs.sort(key=cls._get_player_pair_score, reverse=True)

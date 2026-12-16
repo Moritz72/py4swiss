@@ -1,50 +1,34 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.dutch.bracket import Bracket
-from py4swiss.engines.dutch.player import Player, PlayerRole
+from py4swiss.engines.dutch.player import Player
 
 
 class C9:
     """
     Implementation of the quality criterion C.9.
 
-    FIDE handbook: "C Pairing Criteria | Quality Criteria | C.9"
-    minimize the number of topscorers or topscorers' opponents who get the same colour three times
-    in a row.
+    FIDE handbook: "2.4 Quality Criteria | 2.4.4"
+    Minimise the number of unplayed games of the assignee of the pairing-allocated-bye.
+
+    This only applies, if the only downfloater of the bracket is going to receive the pairing-allocated bye.
     """
 
     @classmethod
     def get_shift(cls, bracket: Bracket) -> int:
-        """Return the number of bits needed to represent all residents in the given bracket."""
-        # See C.5.
-        return bracket.bracket_bits
+        """Return the number of bits needed for the weight sum of any round pairing."""
+        return 2 * bracket.score_group_bits
 
     @classmethod
-    def get_weight(
-        cls,
-        player_1: Player,
-        player_2: Player,
-        zero: DynamicUint,
-        bracket: Bracket,  # noqa: ARG003
-    ) -> DynamicUint:
-        """
-        Return a weight of 1 except for some special cases.
-
-        Case 1: Either player is a lower resident
-        Case 2: both players received the same color in the two previous rounds with the same color preference side
-        """
+    def get_weight(cls, player_1: Player, player_2: Player, zero: DynamicUint, bracket: Bracket) -> DynamicUint:
+        """Return the sum of the ranks of the given players who could receive the pairing-allocated bye."""
         weight = DynamicUint(zero)
 
-        # Only pairings between MDPs or residents count as pairs.
-        if player_2.role == PlayerRole.LOWER:
+        if not bracket.single_downfloater_bye_assignee:
             return weight
 
-        # Since having received the same color in the two previous rounds implies a color preference side of that color,
-        # receiving the same color again can be prevented, if and only if the color preference sides do not match. Thus,
-        # with this choice of weight, the maximum round pairing weight sum will minimize the number of pairs for which
-        # this occurs.
-        topscorer = player_1.top_scorer or player_2.top_scorer
-        double = player_1.color_double and player_2.color_double
-        conflict = player_1.color_preference.side == player_2.color_preference.side
-        weight |= int(not (topscorer and double and conflict))
+        for player in (player_1, player_2):
+            if player.points_with_acceleration == bracket.bye_score:
+                # The fewer games a player has played, the higher their rank.
+                weight += zero | bracket.unplayed_games_rank_dict[len(player.opponents)]
 
         return weight

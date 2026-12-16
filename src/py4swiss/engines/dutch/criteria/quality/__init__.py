@@ -13,5 +13,25 @@ from py4swiss.engines.dutch.criteria.quality.c16 import C16
 from py4swiss.engines.dutch.criteria.quality.c17 import C17
 from py4swiss.engines.dutch.criteria.quality.c18 import C18
 from py4swiss.engines.dutch.criteria.quality.c19 import C19
+from py4swiss.engines.dutch.criteria.quality.c20 import C20
+from py4swiss.engines.dutch.criteria.quality.c21 import C21
 
-__all__ = ["C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "C19"]
+__all__ = [
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20",
+    "C21",
+]

@@ -5,8 +5,8 @@ class C1:
     """
     Implementation of the absolute criterion C.1.
 
-    FIDE handbook: "C Pairing Criteria | Absolute Criteria | C.1"
-    see C.04.1.b (Two players shall not play against each other more than once)
+    FIDE handbook: "2 Pairing Criteria | Absolute Criteria | 2.1.1"
+    See the Basic Rules for Swiss, Article 2 (Two participants shall not play against each other more than once).
     """
 
     @classmethod

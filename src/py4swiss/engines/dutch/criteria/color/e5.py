@@ -6,9 +6,9 @@ class E5:
     """
     Implementation of the color criterion E.5.
 
-    FIDE handbook: "E Colour Allocation rules | E.5"
-    If the higher ranked player has an odd pairing number, give him the initial-colour; otherwise give him the opposite
-    colour.
+    FIDE handbook: "5 Colour Allocation rules | 5.2.5"
+    If the higher ranked player has an odd TPN (see Article 1.1), give them the initial-colour; otherwise, give them the
+    opposite colour.
     """
 
     @classmethod

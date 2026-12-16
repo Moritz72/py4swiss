@@ -73,10 +73,10 @@ jobs:
 
       - name: Download and install bbpPairings
         run: |
-          curl -fsSL -o bbpPairings.tar.gz https://github.com/BieremaBoyzProgramming/bbpPairings/releases/download/v5.0.1/bbpPairings-v5.0.1-x86_64-pc-linux.tar.gz
-          echo "fa5a671e8487f4ca74fd4ffa0053d3de93098b7784613f4de58fc1fd5f46f327  bbpPairings.tar.gz" | sha256sum -c
+          curl -fsSL -o bbpPairings.tar.gz https://github.com/BieremaBoyzProgramming/bbpPairings/releases/download/v6.0.0/bbpPairings-v6.0.0-x86_64-pc-linux.tar.gz
+          echo "bffd2d5a4dc9d86eb3d9886339e8ca446d88683f77559f0889ea0d2040e7d827  bbpPairings.tar.gz" | sha256sum -c
           tar -xzf bbpPairings.tar.gz
-          cp bbpPairings-v5.0.1/bbpPairings.exe ./bbpPairings.exe
+          cp bbpPairings-v6.0.0/bbpPairings.exe ./bbpPairings.exe
           chmod +x bbpPairings.exe
           echo "$PWD" >> "$GITHUB_PATH"
 

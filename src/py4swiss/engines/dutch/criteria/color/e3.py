@@ -6,9 +6,8 @@ class E3:
     """
     Implementation of the color criterion E.3.
 
-    FIDE handbook: "E Colour Allocation rules | E.3"
-    Taking into account C.04.2.D.5, alternate the colours to the most recent time in which one player had white and the
-    other black.
+    FIDE handbook: "5 Colour Allocation rules | 5.2.3"
+    Alternate the colours to the most recent time in which one player had White and the other Black.
     """
 
     @classmethod

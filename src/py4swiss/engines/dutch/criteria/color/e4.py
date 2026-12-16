@@ -6,8 +6,8 @@ class E4:
     """
     Implementation of the color criterion E.4.
 
-    FIDE handbook: "E Colour Allocation rules | E.4"
-    Grant the colour preference of the higher ranked player.
+    FIDE handbook: "5 Colour Allocation rules | 5.2.4"
+    Grant the colour preference of the higher ranked player (see Article 1.2).
     """
 
     @classmethod

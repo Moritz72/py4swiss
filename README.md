@@ -3,8 +3,9 @@
 [![CI](https://github.com/Moritz72/py4swiss/actions/workflows/ci.yml/badge.svg)](https://github.com/Moritz72/py4swiss/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/Moritz72/py4swiss/branch/main/graph/badge.svg)](https://codecov.io/gh/Moritz72/py4swiss)
 [![Python 3.11](https://img.shields.io/badge/python-3.11+-blue)](https://img.shields.io/badge/python-3.11+-blue)
+[![uv](https://img.shields.io/badge/dependency%20manager-uv-blue)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/badge/linting-ruff-blue)](https://github.com/astral-sh/ruff)
-[![mypy](https://img.shields.io/badge/types-mypy-blue)](https://github.com/python/mypy)
+[![ty](https://img.shields.io/badge/type--checking-ty-blue)](https://github.com/astral-sh/ty)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 *py4swiss* is a python package for pairing Swiss-system chess tournaments.
@@ -68,10 +69,10 @@ Additional arguments can be specified for more precise control.
 
 Pairing engine: `dutch`
 
-This variant implements the [(Swiss) Dutch System](https://handbook.fide.com/chapter/C0403Till2026) (until 2026)
+This variant implements the [(Swiss) Dutch System](https://handbook.fide.com/chapter/C0403202602) (from 2026)
 rules by FIDE.
 It was tested against and produces results identical to
-[bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings).
+[bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings) v6.0.0.
 
 ### FIDE Dubov System
 
@@ -95,7 +96,7 @@ Note, however, that this implementation is not mature at this point in time.
 
 In order to run some tests, `bbpPairings.exe` as well as `CPPDubovSystem` need to be in the environment.
 You can download `bbpPairings.exe` directly from
-[here](https://github.com/BieremaBoyzProgramming/bbpPairings/releases/tag/v5.0.1)
+[here](https://github.com/BieremaBoyzProgramming/bbpPairings/releases/tag/v6.0.0)
 while `CPPDubovSystem` needs to be built from [source](https://github.com/MichaelVShapiro/CPPDubovSystem).
 
 After that you can run the tests using `pytest`.
