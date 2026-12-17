@@ -6,9 +6,9 @@ class C3:
     """
     Implementation of the absolute criterion C.3.
 
-    FIDE handbook: "C Pairing Criteria | Absolute Criteria | C.3"
-    non-topscorers (see A.7) with the same absolute colour preference (see A6.a) shall not meet (see C.04.1.f and
-    C.04.1.g).
+    FIDE handbook: "2 Pairing Criteria | Absolute Criteria | 2.1.3"
+    Non-topscorers (see Article 1.8) with the same absolute colour preference (see Article 1.7.1) shall not meet (see
+    the Basic Rules for Swiss, Articles 6 and 7).
     """
 
     @classmethod

@@ -1,35 +1,41 @@
 from py4swiss.dynamicuint import DynamicUint
 from py4swiss.engines.dutch.bracket.bracket import Bracket
 from py4swiss.engines.dutch.criteria import QUALITY_CRITERIA
-from py4swiss.engines.dutch.player import Player
-from py4swiss.engines.dutch.validity_matcher import ValidityMatcher
+from py4swiss.engines.dutch.criteria.absolute import is_allowed_pair
+from py4swiss.engines.dutch.criteria.quality import C5, C9
+from py4swiss.engines.dutch.player import Player, PlayerRole
 from py4swiss.matching_computer import ComputerDutchOptimality
 
 
 class BracketMatcher:
     """
-    A class aiding in the pairing process for a bracket, specifically B.8.
+    A class aiding in the pairing process for a bracket, specifically 3.8.
 
-    FIDE handbook: "B.8 Actions when no perfect candidate exists"
+    FIDE handbook: "3.8 Actions when no Perfect Candidate Exists"
     Choose the best available candidate. In order to do so, consider that a candidate is better than another if it
-    better satisfies a quality criterion (C5-C19) of higher priority; or, all quality criteria being equally satisfied,
-    it is generated earlier than the other one in the sequence of the candidates (see B.6 or B.7).
+    better satisfies the PAB Criterion ([C5], see Article 2.3) or a quality criterion ([C6]-[C21], see Article 2.4) of
+    higher priority; or, all quality criteria being equally satisfied, it is generated earlier than the other one in the
+    sequence of the candidates (see Articles 3.6 or 3.7).
 
     To determine the order of generation, additional updates need to be performed after initiation.
     """
 
-    def __init__(self, bracket: Bracket, validity_matcher: ValidityMatcher) -> None:
+    def __init__(self, bracket: Bracket, forbidden_pairs: set[tuple[int, int]]) -> None:
         """
         Set up a new matching computer.
 
         The included graph contains exactly one vertex for each player and edges with weights between according to the
-        absolute and quality criteria.
+        absolute and quality criteria. All remaining players are included in order to ensure that the round pairing can
+        always be completed.
         """
         self._bracket: Bracket = bracket
-        self._validity_matcher: ValidityMatcher = validity_matcher
+        self._forbidden_pairs: set[tuple[int, int]] = forbidden_pairs
 
-        self._player_list: list[Player] = bracket.mdp_list + bracket.resident_list + bracket.lower_list
+        self._player_list: list[Player] = (
+            bracket.mdp_list + bracket.resident_list + bracket.lower_list + bracket.other_list
+        )
 
+        self._shifts: list[int] = [criterion.get_shift(bracket) for criterion in QUALITY_CRITERIA]
         self._max_weight: DynamicUint = self._get_max_weight()
         self._zero_weight: DynamicUint = self._max_weight & 0
 
@@ -70,19 +76,12 @@ class BracketMatcher:
         self._computer.set_edge_weight(i, j, weight)
 
     def _get_max_weight(self) -> DynamicUint:
-        """
-        Return a weight large enough to hold all quality criteria.
-
-        Additionally, this also includes some space for transpositions and bye preferences.
-        """
+        """Return a weight large enough to hold all quality criteria."""
         weight = DynamicUint(1)
 
-        # Bits for bye preferences in the PPB and LPB.
-        weight.shift_grow(2)
-
         # Bits for quality criteria.
-        for criterion in QUALITY_CRITERIA:
-            weight.shift_grow(criterion.get_shift(self._bracket))
+        for shift in self._shifts:
+            weight.shift_grow(shift)
 
         # Bits for transpositions.
         weight.shift_grow(3 * self._bracket.bracket_bits)
@@ -97,29 +96,37 @@ class BracketMatcher:
         return weight
 
     def _get_weight(self, player_1: Player, player_2: Player) -> DynamicUint:
-        """Return a weight containing all quality criteria and bye preferences."""
+        """Return a weight containing all quality criteria."""
         weight = DynamicUint(self._zero_weight)
 
         # Only players that can be paired with each other according to the absolute criteria get an edge.
-        if not self._validity_matcher.is_allowed_pair(player_1, player_2):
+        if not is_allowed_pair(player_1, player_2, self._forbidden_pairs):
             return weight
 
-        # In the PPB and LPB the choice of unpaired player matters. Thus, pairing players which already received a bye
-        # or forfeit win is mandatory according to absolute criterion C.2.
-        if self._bracket.penultimate_pairing_bracket or self._bracket.last_pairing_bracket:
-            weight |= 1 + player_1.bye_received + player_2.bye_received
+        if player_2.role == PlayerRole.OTHER:
+            return self._get_other_weight(player_1, player_2)
 
         # Add the individual quality criteria weights from most important to least important and shift in order to not
         # overwrite any previously set bits. The shift amount is such that, even for the sum of all weights of a given
         # round pairing, the values of a quality criterion with lower importance can not overflow to parts reserved for
         # a criterion with higher importance.
-        for criterion in QUALITY_CRITERIA:
-            weight <<= criterion.get_shift(self._bracket)
+        for criterion, shift in zip(QUALITY_CRITERIA, self._shifts, strict=True):
+            weight <<= shift
             weight += criterion.get_weight(player_1, player_2, self._zero_weight, self._bracket)
 
         # There needs to be free space at the bottom for adding transposition preferences later on in order to enforce
-        # D.1, D.2, and D.3.
+        # 4.2, 4.3, and 4.4.
         weight <<= 3 * self._bracket.bracket_bits + 1
+
+        return weight
+
+    def _get_other_weight(self, player_1: Player, player_2: Player) -> DynamicUint:
+        """Return the weight for a pair involving a player below the next bracket."""
+        # C.5 and C.9 are the only relevant criteria.
+        weight = C5.get_weight(player_1, player_2, self._zero_weight, self._bracket)
+        weight <<= sum(self._shifts[1:5])
+        weight += C9.get_weight(player_1, player_2, self._zero_weight, self._bracket)
+        weight <<= sum(self._shifts[5:]) + 3 * self._bracket.bracket_bits + 1
 
         return weight
 

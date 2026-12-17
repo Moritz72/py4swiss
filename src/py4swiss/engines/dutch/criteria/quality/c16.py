@@ -8,51 +8,33 @@ class C16:
     """
     Implementation of the quality criterion C.16.
 
-    FIDE handbook: "C Pairing Criteria | Quality Criteria | C.16"
-    minimize the score differences of players who receive the same downfloat as the previous round.
+    FIDE handbook: "2.4 Quality Criteria | 2.4.11"
+    Minimise the number of resident downfloaters who received a downfloat two rounds before.
     """
 
     @classmethod
     def get_shift(cls, bracket: Bracket) -> int:
-        """
-        Return the number of bits needed to represent score differences.
-
-        This refers to all occurrences of all score differences between MDPs and residents in the given bracket.
-        """
-        if not bracket.one_round_played:
+        """Return the number of bits needed for the weight sum of any round pairing."""
+        if not bracket.two_rounds_played:
             return 0
-        # See C.6.
-        return bracket.score_difference_total_bits
+        return bracket.bracket_bits
 
     @classmethod
     def get_weight(cls, player_1: Player, player_2: Player, zero: DynamicUint, bracket: Bracket) -> DynamicUint:
         """
-        Return a weight based on the score difference of the given players and their downfloats in the previous round.
+        Return the number of prevented repeated downfloats.
 
-        Additionally, the difference of their scores to the minimum score in the given bracket and their  However, if
-        one of the given players is neither an MDP nor a resident, then a weight of 0 will be returned.
+        This counts the given players who downfloated two rounds before and are prevented from being a resident
+        downfloater by this pair.
         """
         weight = DynamicUint(zero)
 
-        # Only pairings between MDPs or residents count as pairs.
-        if player_2.role == PlayerRole.LOWER or not bracket.one_round_played:
+        # Only pairings between MDPs or residents count.
+        if player_2.role <= PlayerRole.LOWER or not bracket.two_rounds_played:
             return weight
 
-        prev_1 = player_1.float_1 == Float.DOWN
-        prev_2 = player_2.float_1 == Float.DOWN
-        player_1_more_points = player_1.points_with_acceleration > player_2.points_with_acceleration
-
-        # See C.6.
-        difference_1 = player_1.points_with_acceleration - bracket.min_bracket_score + 10
-        difference_2 = player_2.points_with_acceleration - bracket.min_bracket_score + 10
-
-        # See C.6 for comparison. Note that, similar to C.12, unpaired players will downfloat.
-        weight += (zero | int(prev_1)) << bracket.score_difference_bit_dict[difference_1]
-        weight += (zero | int(prev_2)) << bracket.score_difference_bit_dict[difference_2]
-
-        # See C.6 for comparison. Note that, similar to C.12, only the higher ranked player can downfloat.
-        if prev_1 and player_1_more_points:
-            difference_3 = player_1.points_with_acceleration - player_2.points_with_acceleration
-            weight -= (zero | 1) << bracket.score_difference_bit_dict.get(difference_3, 0)
+        # The higher ranked player only counts if they are a resident as well, i.e. if the scores are equal.
+        both_residents = player_1.points_with_acceleration <= player_2.points_with_acceleration
+        weight |= int(player_1.float_2 == Float.DOWN and both_residents) + int(player_2.float_2 == Float.DOWN)
 
         return weight

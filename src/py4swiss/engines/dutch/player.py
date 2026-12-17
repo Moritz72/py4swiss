@@ -26,6 +26,7 @@ class PlayerRole(int, Enum):
     MDP = 2
     RESIDENT = 1
     LOWER = 0
+    OTHER = -1
 
 
 @total_ordering
@@ -45,7 +46,7 @@ class Player(BaseModel):
         float_2 (Float): The float of the player from two rounds before
         opponents (set[int]): The IDs of the players against which the player already has a played game against
         colors (list[bool): A list of whether the player had the white pieces or not in their played games
-        bye_received (bool): Whether the player already had a bye or forfeit win
+        bye_received (bool): Whether the player is not eligible for the pairing-allocated bye anymore
         top_scorer (bool): Whether the player is a topscorer
         role: (PlayerRole): The role of the player in the current bracket (bracket context only)
 
@@ -69,11 +70,10 @@ class Player(BaseModel):
 
     def __lt__(self, other: Player) -> bool:
         """Check whether the latter player ranks higher than the former one."""
-        # FIDE handbook: "A.2 Order"
+        # FIDE handbook: "1.2 Order"
         # For pairings purposes only, the players are ranked in order of, respectively
-        # a. score
-        # b. pairing numbers assigned to the players accordingly to the initial ranking list and subsequent
-        #    modifications depending on possible late entries or rating adjustments
+        # 1.2.1 Score
+        # 1.2.2 TPN (in ascending order)
         return (self.points_with_acceleration, -self.number) < (other.points_with_acceleration, -other.number)
 
     def __le__(self, other: Player) -> bool:
@@ -114,20 +114,18 @@ def _get_color_preference(section: PlayerSection) -> tuple[ColorPreference, int,
     """Return the color preference and color difference of the given player."""
     colors = [round_result.color for round_result in section.results if round_result.result.is_played()]
 
-    # FIDE handbook: "A.6 Colour differences and colour preferences"
-    # The colour difference of a player is the number of games played with white minus the number of games played with
-    # black by this player.
-    # The colour preference is the colour that a player should ideally receive for the next game.
-    # It can be determined for each player who has played at least one game.
-    # a. An absolute colour preference occurs when a player's colour difference is greater than +1 or less than -1, or
-    #    when a player had the same colour in the two latest rounds he played. The preference is white when the colour
-    #    difference is less than -1 or when the last two games were played with black. The preference is black when the
-    #    colour difference is greater than +1, or when the last two games were played with white.
-    # b. A strong colour preference occurs when a player's colour difference is +1 (preference for black) or -1
-    #    (preference for white).
-    # c. A mild colour preference occurs when a player's colour difference is zero, the preference being to alternate
-    #    the colour with respect to the previous game he played.
-    # d. Players who did not play any games have no colour preference (the preference of their opponents is granted).
+    # FIDE handbook: "1.7 Colour Preference"
+    # The colour preference is the colour that a player should ideally receive for the next game. It can be determined
+    # for each player who has played at least one game.
+    # 1.7.1 An absolute colour preference occurs when a player's colour difference is greater than +1 or less than -1,
+    #       or when a player had the same colour in the two latest rounds they played. The preference is for White when
+    #       the colour difference is less than -1 or when the last two games were played with Black. The preference is
+    #       for Black when the colour difference is greater than +1, or when the last two games were played with White.
+    # 1.7.2 A strong colour preference occurs when a player's colour difference is +1 (preference for Black) or -1
+    #       (preference for White).
+    # 1.7.3 A mild colour preference occurs when a player's colour difference is zero, the preference being to alternate
+    #       the colour with respect to the previous game they played.
+    # 1.7.4 Players who did not play any games have no colour preference (the preference of their opponents is granted).
 
     whites = colors.count(ColorToken.WHITE)
     blacks = colors.count(ColorToken.BLACK)
@@ -152,23 +150,30 @@ def _get_color_preference(section: PlayerSection) -> tuple[ColorPreference, int,
     return ColorPreference(side=side, strength=ColorPreferenceStrength.NONE), difference, double
 
 
-def _get_floats(section: PlayerSection, round_number: int, points_list_dict: dict[int, list[int]]) -> Float:
+def _get_floats(
+    section: PlayerSection, round_number: int, points_list_dict: dict[int, list[int]], x_section: XSection
+) -> Float:
     """Return the float of the given player in the round with the given number."""
     if round_number < 0:
         return Float.NONE
 
-    # FIDE handbook: "A.4 Floaters and floats"
-    # a. A downfloater is a player who remains unpaired in a bracket, and is thus moved to the next bracket. In the
-    #    destination bracket, such players are called "moved-down players" (MDPs for short).
-    # b. After two players with different scores have played each other in a round, the higher ranked player receives a
-    #    downfloat, the lower one an upfloat.
-    #    A player who, for whatever reason, does not play in a round, also receives a downfloat.
+    # FIDE handbook: "1.4 Floaters and Floats"
+    # 1.4.1 A downfloater is a player who remains unpaired in a bracket and is thus moved to the next bracket. In the
+    #       destination bracket, such players are called "moved-down players" (MDPs for short).
+    # 1.4.2 After two players with different scores have played each other in a round, the higher ranked player (see
+    #       Article 1.2) receives a downfloat, the lower one an upfloat.
+    # 1.4.3 A downfloat is also given to any player who receives a pairing-allocated bye (see Article 1.5) or who,
+    #       without playing in a round, scores more points than those rewarded for a loss.
+    # 1.4.4 No players other than those listed in the previous two articles can receive floats.
 
     player_point_list = points_list_dict[section.starting_number]
     round_result = section.results[round_number]
 
     if not round_result.result.is_played():
-        return Float.DOWN
+        scoring_point_system = x_section.scoring_point_system
+        loss_points = scoring_point_system.score_dict[(ResultToken.LOSS, ColorToken.WHITE)]
+        points = scoring_point_system.get_points_times_ten(round_result)
+        return Float.DOWN if points > loss_points else Float.NONE
 
     opponent_point_list = points_list_dict[round_result.id]
     player_points = player_point_list[round_number]
@@ -185,6 +190,8 @@ def get_player_infos_from_trf(trf: ParsedTrf) -> list[Player]:
     """Return a list of all player related information relevant for pairing."""
     players = []
     sections = trf.player_sections
+    scoring_point_system = trf.x_section.scoring_point_system
+    win_points = scoring_point_system.score_dict[(ResultToken.WIN, ColorToken.WHITE)]
     points_list_dict = {section.starting_number: _get_points_list(section, trf.x_section) for section in sections}
 
     round_number = min(len(player.results) for player in sections)
@@ -197,19 +204,27 @@ def get_player_infos_from_trf(trf: ParsedTrf) -> list[Player]:
         number = i + 1 if trf.x_section.configuration.by_rank else section.starting_number
 
         color_preference, color_difference, color_double = _get_color_preference(section)
-        float_1 = _get_floats(section, round_number - 1, points_list_dict)
-        float_2 = _get_floats(section, round_number - 2, points_list_dict)
+        float_1 = _get_floats(section, round_number - 1, points_list_dict, trf.x_section)
+        float_2 = _get_floats(section, round_number - 2, points_list_dict, trf.x_section)
 
         white = ColorToken.WHITE
         opponents = {round_result.id for round_result in section.results if round_result.result.is_played()}
         colors = [round_result.color == white for round_result in section.results if round_result.result.is_played()]
-        results = {round_result.result for round_result in section.results}
 
-        pairing_allocated_bye = ResultToken.PAIRING_ALLOCATED_BYE in results
-        forfeit_win = ResultToken.FORFEIT_WIN in results
-        bye_received = pairing_allocated_bye or forfeit_win
+        # FIDE handbook: "2.1 Absolute Criteria | 2.1.2"
+        #  See the Basic Rules for Swiss, Article 4 (A participant who has already received a pairing-allocated bye, or
+        #  has already scored in one single round, without playing, as many points as rewarded for a win, shall not
+        #  receive the pairing-allocated bye).
+        bye_received = any(
+            round_result.result == ResultToken.PAIRING_ALLOCATED_BYE
+            or (
+                not round_result.result.is_played()
+                and scoring_point_system.get_points_times_ten(round_result) >= win_points
+            )
+            for round_result in section.results
+        )
 
-        # FIDE handbook: "A.7 Topscorers"
+        # FIDE handbook: "1.8 Topscorers"
         # Topscorers are players who have a score of over 50% of the maximum possible score when pairing the final round
         # of the tournament.
         top_scorer = last_round and (points_list_dict[section.starting_number][-1] > max_score / 2)

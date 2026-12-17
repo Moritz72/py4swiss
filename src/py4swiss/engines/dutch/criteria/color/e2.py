@@ -9,9 +9,9 @@ class E2:
     """
     Implementation of the color criterion E.2.
 
-    FIDE handbook: "E Colour Allocation rules | E.2"
-    Grant the stronger colour preference. If both are absolute (topscorers, see A.7) grant the wider colour difference
-    (see A.6).
+    FIDE handbook: "5 Colour Allocation rules | 5.2.2"
+    Grant the stronger colour preference (see Article 1.7). If both are absolute (topscorers, see Article 1.8) grant the
+    wider colour difference (see Article 1.6).
     """
 
     @classmethod

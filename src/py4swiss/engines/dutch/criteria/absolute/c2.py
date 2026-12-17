@@ -5,9 +5,10 @@ class C2:
     """
     Implementation of the absolute criterion C.2.
 
-    FIDE handbook: "C Pairing Criteria | Absolute Criteria | C.2"
-    see C.04.1.d (A player who has already received a pairing-allocated bye, or has already scored a (forfeit) win due
-    to an opponent not appearing in time, shall not receive the pairing-allocated bye).
+    FIDE handbook: "2 Pairing Criteria | Absolute Criteria | 2.1.2"
+    See the Basic Rules for Swiss, Article 4 (A participant who has already received a pairing-allocated bye, or has
+    already scored in one single round, without playing, as many points as rewarded for a win, shall not receive the
+    pairing-allocated bye).
     """
 
     @classmethod

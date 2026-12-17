@@ -31,7 +31,7 @@ jobs:
         with:
           version: latest-known
           require-checksums: true
-          enable-cache: false # avoid cache poisoning in release builds
+          enable-cache: false
 
       - name: Build wheels
         env:

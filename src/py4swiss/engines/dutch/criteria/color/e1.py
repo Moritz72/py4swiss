@@ -6,7 +6,7 @@ class E1:
     """
     Implementation of the color criterion E.1.
 
-    FIDE handbook: "E Colour Allocation rules | E.1"
+    FIDE handbook: "5 Colour Allocation Rules | 5.2.1"
     Grant both colour preferences.
     """
 
