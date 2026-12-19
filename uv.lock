@@ -190,7 +190,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.14.0" },
     { name = "setuptools", marker = "extra == 'dev'", specifier = ">=61.0.0" },
-    { name = "trfparse", specifier = ">=0.1.0" },
+    { name = "trfparse", specifier = ">=0.2.0" },
     { name = "ty", marker = "extra == 'dev'", specifier = ">=1.0.0" },
     { name = "typing-extensions", specifier = ">=4.0.0" },
 ]
@@ -280,9 +280,9 @@ wheels = [
 
 [[package]]
 name = "trfparse"
-version = "0.1.0"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/51/fb/893dbe5824de43ecd644ab99257425b9df32aa94c48cd51ecf7906366799/trfparse-0.1.0.tar.gz", hash = "sha256:d81b8371f72d785af605f6a1403e02c0e5a30136cd0d3facf4ce151b4059c6c5", size = 27257, upload-time = "2026-12-17T12:13:23.414Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/99/9b/bddfdef772088cb747465f1e4ca2b82600021929d143e19ab5c81f1529bf/trfparse-0.2.0.tar.gz", hash = "sha256:9c23bd1cc154fbd02980c980a138f6a4f78359cfab431203f92ced22bdeed480", size = 28742, upload-time = "2026-12-19T15:38:14.734Z" }
 
 [[package]]
 name = "ty"

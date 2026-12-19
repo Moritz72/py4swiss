@@ -75,6 +75,7 @@ class PairingEngineComparer(ABC):
         )
 
         assert has_required_values(trf)
+        assert isinstance(trf, TrfTournament)
 
         for _ in range(rounds):
             self._add_byes(trf)
@@ -141,7 +142,7 @@ class RandomResultsComparer(PairingEngineComparer):
         player_2 = players_dict.get(pairing.black)
 
         if player_2 is None:
-            round_result = RoundResult(opponent=None, color=None, result=Result.PAIRING_ALLOCATED_BYE)
+            round_result = RoundResult(opponent=0, color=None, result=Result.PAIRING_ALLOCATED_BYE)
             self._add_result(trf, player_1, round_result)
         else:
             result_1, result_2 = self._get_random_result()
@@ -243,7 +244,7 @@ class RandomResultsComparerWithByes(RandomResultsComparer):
         for player, bye in zip(players, byes, strict=True):
             if not bool(player.rounds) or bye is None:
                 continue
-            round_result = RoundResult(opponent=None, color=None, result=bye)
+            round_result = RoundResult(opponent=0, color=None, result=bye)
             self._add_result(trf, player, round_result)
 
 
