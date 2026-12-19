@@ -116,7 +116,7 @@ def iter_player_points(trf: Tournament, player: Player) -> Iterator[int]:
 
     for acceleration in trf.accelerations:
         if acceleration.number == player.number:
-            round_number = acceleration.round_number - 1
+            round_number = acceleration.round_number
             acceleration_by_round[round_number] += round(acceleration.points * 10)
 
     points = 0
@@ -127,4 +127,4 @@ def iter_player_points(trf: Tournament, player: Player) -> Iterator[int]:
         if round_result.result is not None:
             points += get_round_points(trf, round_result)
 
-    yield points + acceleration_by_round[len(player.rounds)]
+    yield points + acceleration_by_round[len(player.rounds) + 1]
