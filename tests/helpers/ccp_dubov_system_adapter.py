@@ -9,7 +9,7 @@ class CppDubovSystemAdapter:
     @staticmethod
     def _is_supported_code(line: str) -> bool:
         """Check whether the given line is supported (does not start with either of XXC or XXS)."""
-        return not line.startswith("XXS") and not line.startswith("XXC")
+        return not line.startswith("XXS")
 
     @classmethod
     def get_suffixed_path(cls, path: Path) -> Path:
