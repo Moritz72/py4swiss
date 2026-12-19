@@ -148,7 +148,7 @@ def get_players(trf: Tournament) -> Iterator[Player]:
 
     accelerations = {}
     for acceleration in trf.accelerations:
-        if acceleration.round_number == round_number:
+        if acceleration.round_number - 1 == round_number:
             accelerations[acceleration.number] = round(acceleration.points * 10)
 
     for i, player in enumerate(players):

@@ -1,3 +1,4 @@
+from collections import defaultdict
 from collections.abc import Iterator
 
 from trfparse import Color, Player, Result, RoundResult
@@ -111,19 +112,19 @@ def get_color_preference(player: Player) -> tuple[ColorPreference, int, bool]:
 
 def iter_player_points(trf: Tournament, player: Player) -> Iterator[int]:
     """Yield the cumulative points (x10) of the given player after each round, including acceleration."""
-    acceleration_by_round: dict[int, int] = {}
+    acceleration_by_round = defaultdict(int)
 
     for acceleration in trf.accelerations:
         if acceleration.number == player.number:
-            round_number = acceleration.round_number
-            current_points = acceleration_by_round.get(round_number, 0)
-            acceleration_by_round[round_number] = current_points + round(acceleration.points * 10)
+            round_number = acceleration.round_number - 1
+            acceleration_by_round[round_number] += round(acceleration.points * 10)
 
     points = 0
 
     for round_number, round_result in enumerate(player.rounds, start=1):
+        yield points + acceleration_by_round[round_number]
+
         if round_result.result is not None:
             points += get_round_points(trf, round_result)
-        points += acceleration_by_round.get(round_number, 0)
 
-        yield points
+    yield points + acceleration_by_round[len(player.rounds)]

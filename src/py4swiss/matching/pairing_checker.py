@@ -33,6 +33,6 @@ class PairingChecker(Generic[P]):
         if any(not criterion.evaluate(player_1, player_2) for criterion in self._criteria):
             return False
 
-        groups_1 = self._groups.get(player_1)
-        groups_2 = self._groups.get(player_2)
+        groups_1 = self._groups.get(player_1.id)
+        groups_2 = self._groups.get(player_2.id)
         return groups_1 is None or groups_2 is None or groups_1.isdisjoint(groups_2)

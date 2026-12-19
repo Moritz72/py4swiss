@@ -147,14 +147,8 @@ def get_players(trf: Tournament) -> Iterator[Player]:
     round_number = min(len(player.rounds) for player in trf.players)
     players = get_pairable_players(trf, round_number)
 
-    accelerations = {}
-    for acceleration in trf.accelerations:
-        if acceleration.round_number == round_number:
-            accelerations[acceleration.number] = round(acceleration.points * 10)
-
     for i, player in enumerate(players):
         number = i + 1 if trf.use_ranking_id else player.number
-        acceleration = accelerations.get(player.number, 0)
         upfloats, previous_upfloat = _get_floats(player, points_list_dict)
         is_maximum_upfloater = upfloats >= max_t
 
@@ -177,7 +171,7 @@ def get_players(trf: Tournament) -> Iterator[Player]:
             id=player.number,
             number=number,
             points=round(player.points * 10),
-            points_with_acceleration=round(player.points * 10) + acceleration,
+            points_with_acceleration=points_list_dict[player.number][-1],
             color_preference=color_preference,
             upfloats=upfloats,
             previous_upfloat=previous_upfloat,

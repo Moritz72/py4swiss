@@ -4,7 +4,16 @@ from pathlib import Path
 
 import trfparse
 import typing_extensions
-from trfparse import Acceleration, Color, ForbiddenGroup, Player, Result, RoundResult, Tournament as TrfTournament
+from trfparse import (
+    Acceleration,
+    Color,
+    ForbiddenGroup,
+    Format,
+    Player,
+    Result,
+    RoundResult,
+    Tournament as TrfTournament,
+)
 
 from py4swiss.common import Pairing, Tournament
 from py4swiss.common.player import get_round_points
@@ -69,7 +78,7 @@ class PairingEngineComparer(ABC):
 
         for _ in range(rounds):
             self._add_byes(trf)
-            trfparse.dump(trf, trf_file_path)
+            trfparse.dump(trf, trf_file_path, Format.TRFX)
 
             pairings_1 = self.client_1.generate_pairings(trf_file_path, pairings_1_path)
             pairings_2 = self.client_2.generate_pairings(trf_file_path, pairings_2_path)
@@ -81,7 +90,7 @@ class PairingEngineComparer(ABC):
 
             self._add_results(trf, pairings_1)
 
-        trfparse.dump(trf, trf_file_path)
+        trfparse.dump(trf, trf_file_path, Format.TRFX)
 
     def _get_players(self, n: int) -> list[Player]:
         """Return a list of players for the given number."""

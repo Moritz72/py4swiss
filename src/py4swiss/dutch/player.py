@@ -148,14 +148,8 @@ def get_players(trf: Tournament) -> Iterator[Player]:
     points_list_dict = {player.number: list(iter_player_points(trf, player)) for player in trf.players}
     players = get_pairable_players(trf, round_number)
 
-    accelerations = {}
-    for acceleration in trf.accelerations:
-        if acceleration.round_number == round_number:
-            accelerations[acceleration.number] = round(acceleration.points * 10)
-
     for i, player in enumerate(players):
         number = i + 1 if trf.use_ranking_id else player.number
-        acceleration = accelerations.get(player.number, 0)
         color_preference, color_difference, color_double = get_color_preference(player)
         float_1 = _get_floats(trf, player, round_number - 1, points_list_dict)
         float_2 = _get_floats(trf, player, round_number - 2, points_list_dict)
@@ -183,7 +177,7 @@ def get_players(trf: Tournament) -> Iterator[Player]:
             id=player.number,
             number=number,
             points=round(player.points * 10),
-            points_with_acceleration=round(player.points * 10) + acceleration,
+            points_with_acceleration=points_list_dict[player.number][-1],
             color_preference=color_preference,
             color_difference=color_difference,
             color_double=color_double,

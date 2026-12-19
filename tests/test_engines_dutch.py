@@ -67,16 +67,16 @@ def test_acceleration(tmp_path: Path) -> None:
     """Compare to bbpPairngs for tournaments with accelerated rounds."""
     comparer = RandomResultsComparer(Py4SwissDutchClient, BbpPairingsDutchClient, tmp_path)
 
-    accelerations = [Acceleration(i + 1, 0, 1) for i in range(3)]
+    accelerations = [Acceleration(i + 1, 1, 1) for i in range(3)]
     comparer("small", 6, 7582, initial_color=Color.WHITE, rounds=3, accelerations=accelerations)
 
-    accelerations = [Acceleration(i + 1, 0, 1) for i in range(26)]
-    accelerations.extend(Acceleration(i + 1, 1, 1) for i in range(26))
-    accelerations.extend(Acceleration(i + 1, 2, 0.5) for i in range(26))
+    accelerations = [Acceleration(i + 1, 1, 1) for i in range(26)]
+    accelerations.extend(Acceleration(i + 1, 2, 1) for i in range(26))
+    accelerations.extend(Acceleration(i + 1, 3, 0.5) for i in range(26))
     comparer("medium", 26, 3294, initial_color=Color.WHITE, rounds=5, accelerations=accelerations)
 
     random.seed(0)
-    accelerations = [Acceleration(i + 1, j, random.randint(0, 30)) for i in range(73) for j in range(9)]
+    accelerations = [Acceleration(i + 1, j + 1, random.randint(0, 30) / 10) for i in range(73) for j in range(9)]
     comparer("large", 73, 1245, initial_color=Color.WHITE, rounds=9, accelerations=accelerations)
 
 
