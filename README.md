@@ -19,14 +19,14 @@ Supports Windows, Linux (Ubuntu), and macOS.
 
 For generation of pairings, an input file containing the entire history of the tournament up until this point is
 required.
-This file needs to be a **TRF(x)** as defined by the
-[javafo User Manual](https://www.rrweb.org/javafo/aum/JaVaFo2_AUM.htm).
+This file needs to be a
+[TRF26](https://handbook.fide.com/files/handbook/TRF26.pdf) or
+[TRF(x)](https://www.rrweb.org/javafo/aum/JaVaFo2_AUM.htm).
 
 When parsing, malformed lines (with an incomplete or invalid code) will be skipped by default.
 Use `--strict` to enable stricter parsing, if desired.
 
-Note that unlike *javafo*, if no initial color is provided, *py4swiss* will default to `white1` instead of choosing
-randomly.
+Note that unlike *javafo*, an initial color needs to be provided explicitly.
 
 ## 📦 Installation
 
