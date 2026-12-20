@@ -1,7 +1,5 @@
 from pathlib import Path
 
-from py4swiss.trf.codes import XCode
-
 
 class CppDubovSystemAdapter:
     """A helper class to transform data for CPPDubovSystem."""
@@ -11,7 +9,7 @@ class CppDubovSystemAdapter:
     @staticmethod
     def _is_supported_code(line: str) -> bool:
         """Check whether the given line is supported (does not start with either of XXC or XXS)."""
-        return not line.startswith(XCode.POINT_SYSTEM)
+        return not line.startswith("XXS")
 
     @classmethod
     def get_suffixed_path(cls, path: Path) -> Path:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import typing_extensions
 
-from py4swiss.engines.common import Pairing
+from py4swiss.common import Pairing
 from py4swiss.main import main
 from tests.helpers.ccp_dubov_system_adapter import CppDubovSystemAdapter
 

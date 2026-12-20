@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from py4swiss.engines.common import ColorPreferenceSide, Pairing, PairingEngine
+from py4swiss.common import ColorPreferenceSide, Pairing, PairingEngine
 
 DATA_DIRECTORY = Path(__file__).parent / "data"
 
