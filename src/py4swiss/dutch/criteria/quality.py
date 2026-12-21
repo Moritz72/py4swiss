@@ -120,27 +120,28 @@ class C9:
     FIDE handbook: "2.4 Quality Criteria | 2.4.4"
     Minimise the number of unplayed games of the assignee of the pairing-allocated-bye.
 
-    This only applies, if the only downfloater of the bracket is going to receive the pairing-allocated bye.
+    Note: Apply to brackets that downfloat exactly one player, who will end up receiving the pairing-allocated bye.
     """
 
     def __init__(self, state: State) -> None:
         """Initialize the instance."""
-        self.shift = 2 * state.score_group_bits
-        self._single_downfloater_bye_assignee = state.single_downfloater_bye_assignee
+        self.shift = state.unplayed_games_total_bits
+        self._unplayed_games_bit_dict = state.unplayed_games_bit_dict
         self._bye_score = state.bye_score
-        self._unplayed_games_rank_dict = state.unplayed_games_rank_dict
+        # Retain a reference to detect when the only downfloat will be the bye assignee.
+        self._state = state
 
     def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
         """Return the sum of the ranks of the given players who could receive the pairing-allocated bye."""
         weight = DynamicUint(zero)
 
-        if not self._single_downfloater_bye_assignee:
+        # Only if the only downfloat is the bye assignee.
+        if not self._state.is_bye_only_downfloat:
             return weight
 
         for player in (player_1, player_2):
             if player.points_with_acceleration == self._bye_score:
-                # The fewer games a player has played, the higher their rank.
-                weight += zero | self._unplayed_games_rank_dict[len(player.opponents)]
+                weight += (zero | 1) << self._unplayed_games_bit_dict[len(player.opponents)]
 
         return weight
 

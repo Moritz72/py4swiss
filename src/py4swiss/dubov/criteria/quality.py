@@ -46,8 +46,8 @@ class C6:
         """Initialize the instance."""
         # Since each occurrence of a score difference will be contained in at most one weight, the number of bits needed
         # to represent all such occurrences will always be greater than the sum of all weights in a round pairing.
-        self.shift = state.score_difference_total_bits
-        self._score_difference_bit_dict = state.score_difference_bit_dict
+        self.shift = state.score_total_bits
+        self._score_bit_dict = state.score_bit_dict
 
     def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
         """
@@ -64,12 +64,12 @@ class C6:
         if player_2.role == PlayerRole.RESIDENT:
             return weight
 
-        difference = player_1.points_with_acceleration - player_2.points_with_acceleration
-
         # The weight contains all 0s except for possbily one 1 accounting for the introduced score difference by this
-        # pair. Thus, in sum this choice of weights will minimize the score difference of the full round pairing.
+        # pair. Since the first player is always a resident, the score difference is determined by the score of the
+        # second player. Thus, in sum this choice of weights will minimize the score difference of the full round
+        # pairing.
         weight |= 1
-        weight <<= self._score_difference_bit_dict[difference]
+        weight <<= self._score_bit_dict[player_2.points_with_acceleration]
 
         return weight
 

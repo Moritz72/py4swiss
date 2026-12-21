@@ -3,10 +3,11 @@ import typing_extensions
 from py4swiss.common import Pairing, PairingEngine, Tournament
 from py4swiss.dutch.bracket import Bracket
 from py4swiss.dutch.bye_matcher import ByeMatcher
-from py4swiss.dutch.criteria import absolute, bye, color
+from py4swiss.dutch.criteria import absolute, bye, color, quality
 from py4swiss.dutch.pairer import Pairer
 from py4swiss.dutch.player import Player, get_players
-from py4swiss.matching import PairingChecker
+from py4swiss.dutch.state import State
+from py4swiss.matching import Matcher, PairingChecker
 
 
 class Engine(PairingEngine):
@@ -80,26 +81,45 @@ class Engine(PairingEngine):
         player_pairs = []
 
         if len(players) % 2 == 1:
-            # Determine the score of the bye assignee and whether it is the single downfloater of the highest score
-            # group.
+            # Determine the score of the bye assignee.
             bye_matcher = ByeMatcher(players, pairing_checker, absolute.C2(), bye_criteria)
             bye_matcher.get_bye()
             bye_score = bye_matcher.get_bye_score()
-            single_downfloater_bye_assignee = bye_matcher.is_single_downfloater_bye_assignee()
+            is_bye_only_downfloat = bye_matcher.is_bye_only_downfloat()
         else:
             bye_score = None
-            single_downfloater_bye_assignee = False
+            is_bye_only_downfloat = False
 
-        bracket = Bracket(players, round_number, bye_score, single_downfloater_bye_assignee)
+        state = State.from_data(players, round_number, bye_score, is_bye_only_downfloat)
+        quality_criteria = (
+            quality.C5(state),
+            quality.C6(state),
+            quality.C7(state),
+            quality.C8(state),
+            quality.C9(state),
+            quality.C10(state),
+            quality.C11(state),
+            quality.C12(state),
+            quality.C13(state),
+            quality.C14(state),
+            quality.C15(state),
+            quality.C16(state),
+            quality.C17(state),
+            quality.C18(state),
+            quality.C19(state),
+            quality.C20(state),
+            quality.C21(state),
+        )
+        matcher = Matcher(players, pairing_checker, quality_criteria, color_critera, 3 * state.bracket_bits)
+        bracket = Bracket(players)
 
         # Determine bracket pairings and save the results until there are none left.
         while not bracket.is_finished():
-            state = bracket.get_current_bracket()
-            pairer = Pairer(players, pairing_checker, state, color_critera)
+            pairer = Pairer(matcher, state, bracket.get_current_bracket())
             bracket_pairings = cls._get_bracket_pairs(pairer)
-            provisional_matching = pairer.get_provisional_matching()
+            pairer.update_is_bye_only_downfloat()
 
-            bracket.apply_pairings(bracket_pairings, provisional_matching)
+            bracket.apply_pairings(bracket_pairings)
             player_pairs.extend(bracket_pairings)
 
         bye_assignee = bracket.get_bye_assignee()

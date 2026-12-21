@@ -13,7 +13,14 @@ P = TypeVar("P", bound=PlayerProtocol)
 
 
 class Matcher(Generic[P]):
-    """A class aiding in the pairing process for a bracket."""
+    """
+    A class aiding in the pairing process for the brackets of a round.
+
+    The graph is built only once for all players. Pairing a bracket then only requires to update the edge weights of
+    the graph, see set_up_bracket. Since the weight of an edge only depends on the two players, their roles and the
+    quality criteria, only the edges of players whose role changed need to be recomputed. Edges of players far away
+    from the current bracket are not updated at all.
+    """
 
     def __init__(
         self,
@@ -24,33 +31,94 @@ class Matcher(Generic[P]):
         extra_bits: int,
     ) -> None:
         """
-        Set up a new matching computer.
+        Set up a new matcher.
 
-        The included graph contains exactly one vertex for each player and edges with weights between according to the
-        absolute and quality criteria.
+        Which players are allowed to be paired with each other according to the absolute criteria does not depend on the
+        bracket and is thus determined only once. The same holds for the quality criteria, which is why the graph can
+        be created right away.
         """
         self._players = players
-        self._pairing_checker = pairing_checker
         self._quality_criteria = quality_criteria
         self._color_criteria = color_criteria
         self._extra_bits = extra_bits
-
-        self._max_weight = self._get_max_weight()
-        self._zero_weight = self._max_weight & 0
 
         self._len = len(self._players)
         self._index_dict_reverse = dict(enumerate(self._players))
         self._index_dict = {player: i for i, player in self._index_dict_reverse.items()}
 
-        self._computer = ComputerDutchOptimality(self._len, self._max_weight)
+        self._allowed = [[False] * self._len for _ in range(self._len)]
+        for i, player_1 in enumerate(self._players):
+            for j in range(i + 1, self._len):
+                allowed = pairing_checker.is_allowed(player_1, self._players[j])
+                self._allowed[i][j] = allowed
+                self._allowed[j][i] = allowed
+
+        # The graph contains exactly one vertex for each player and no edges yet.
+        self._max_weight = self._get_max_weight()
+        self._zero_weight = self._max_weight & 0
         self._weights = [[self._zero_weight] * self._len for _ in range(self._len)]
+        self._computer = ComputerDutchOptimality(self._len, self._max_weight)
+        for _ in range(self._len):
+            self._computer.add_vertex()
+
+        # Vertices (by index) of the players of the current bracket together with their roles
+        self._active: list[int] = []
+        self._roles: dict[int, int] = {}
+
+        # The weights from the quality criteria for the edges between active players and the edges modified since
+        self._base_weights: dict[tuple[int, int], DynamicUint] = {}
+        self._modified: set[tuple[int, int]] = set()
 
         self.matching: dict[P, P] = {}
-        self._set_up_computer()
+
+    def set_up_bracket(self, players: list[P], frozen: Sequence[P]) -> None:
+        """
+        Prepare the matcher for pairing a bracket by updating the weights of the graph.
+
+        The given players are the ones still to be paired in the given order, which includes the players of the current
+        bracket as well as all remaining ones. The weights of the edges between them are determined by the quality
+        criteria, while all edges to any other player are removed.
+
+        The given frozen players are the ones too far away from the current bracket to influence its pairing, beyond
+        having to remain pairable. Once the edges of these players have been set up, they are not recomputed anymore.
+        """
+        active = [self._get_index(player) for player in players]
+        roles = {i: player.role for i, player in zip(active, players, strict=True)}
+        frozen_indices = {self._get_index(player) for player in frozen}
+
+        # Remove the edges of players who are no longer part of the pairing.
+        for i in set(self._active).difference(active):
+            for k in range(self._len):
+                self._remove_weight(i, k)
+
+        # Players with an unchanged role have unchanged weights to each other.
+        changed = {i for i in active if self._roles.get(i) != roles[i]}
+        self._active = active
+        self._roles = roles
+
+        # Update the weights of the edges between the remaining players. Edges of players who are not allowed to be
+        # paired with each other never have a weight.
+        for a, i in enumerate(active):
+            for b in range(a + 1, len(active)):
+                j = active[b]
+                if not self._allowed[i][j]:
+                    continue
+
+                key = (min(i, j), max(i, j))
+                stale = (i in frozen_indices or j in frozen_indices) and key in self._base_weights
+                if not stale and (i in changed or j in changed):
+                    self._base_weights[key] = self._get_weight(players[a], players[b])
+                elif key not in self._modified:
+                    continue
+
+                # Weights are modified in place, so the base weight must not be handed out.
+                self._set_weight(i, j, DynamicUint(self._base_weights[key]))
+        self._modified.clear()
+
         self.update_matching()
 
         # Check whether the round pairing can be completed.
-        if self._len % 2 == 0 and not all(i != j for i, j in enumerate(self._computer.get_matching())):
+        if len(players) % 2 == 0 and any(self.matching[player] == player for player in players):
             error_message = "Round can not be paired."
             raise PairingError(error_message)
 
@@ -66,6 +134,7 @@ class Matcher(Generic[P]):
         """Set the edge weight between the vertices with the given indices to the given weight."""
         self._weights[i][j] = weight
         self._weights[j][i] = weight
+        self._modified.add((min(i, j), max(i, j)))
         self._computer.set_edge_weight(i, j, weight)
 
     def _remove_weight(self, i: int, j: int) -> None:
@@ -77,6 +146,7 @@ class Matcher(Generic[P]):
             return
 
         weight &= 0
+        self._modified.add((min(i, j), max(i, j)))
         self._computer.set_edge_weight(i, j, weight)
 
     def _get_max_weight(self) -> DynamicUint:
@@ -108,13 +178,8 @@ class Matcher(Generic[P]):
 
     def _get_weight(self, player_1: P, player_2: P) -> DynamicUint:
         """Return a weight containing all quality criteria."""
-        weight = DynamicUint(self._zero_weight)
-
-        # Only players that can be paired with each other according to the absolute criteria get an edge.
-        if not self._pairing_checker.is_allowed(player_1, player_2):
-            return weight
-
         # Give each edge a weight to maximize the number of matched pairs.
+        weight = DynamicUint(self._zero_weight)
         weight |= 1
 
         # Add the individual quality criteria weights from most important to least important and shift in order to not
@@ -129,16 +194,6 @@ class Matcher(Generic[P]):
         weight <<= self._extra_bits
 
         return weight
-
-    def _set_up_computer(self) -> None:
-        """Initialize the graph with a vertex for each player as well as edges with weights between them."""
-        for _ in range(self._len):
-            self._computer.add_vertex()
-
-        for i, player_1 in enumerate(self._players):
-            for j, player_2 in enumerate(self._players[i + 1 :]):
-                weight = self._get_weight(player_1, player_2)
-                self._set_weight(i, i + j + 1, weight)
 
     def add_to_weight(self, player_1: P, player_2: P, value: int) -> None:
         """Add the given integer value to the edge weight between the given players."""
@@ -180,7 +235,7 @@ class Matcher(Generic[P]):
         self._computer.compute_matching()
         matching = self._computer.get_matching()
 
-        self.matching = {self._get_player(i): self._get_player(j) for i, j in enumerate(matching)}
+        self.matching = {self._get_player(i): self._get_player(matching[i]) for i in self._active}
 
     def finalize_match(self, player_1: P, player_2: P) -> None:
         """Finalize the fact that the given player are to be paired with one another."""
@@ -191,7 +246,7 @@ class Matcher(Generic[P]):
         for k in range(self._len):
             self._remove_weight(i, k)
             self._remove_weight(j, k)
-        self._set_weight(i, j, self._max_weight)
+        self._set_weight(i, j, DynamicUint(self._max_weight))
 
     def get_player_pair(self, player_1: P, player_2: P) -> tuple[P, P]:
         """

@@ -1,26 +1,24 @@
 from dataclasses import dataclass
 from typing import Self
 
-from py4swiss.burstein.player import Player, PlayerRole
+from py4swiss.burstein.player import Player
 
 
 @dataclass(frozen=True, slots=True)
 class State:
     """
-    Represents the state of a pairing bracket.
+    Represents the properties of a round pairing, which are the same for all pairing brackets.
 
     Attributes:
-        bracket_bits (int): The number of bits to represent all residents
-        lower_bits (int): The number of bits to represent all residents in the lower bracket
-        resident_score_total_bits (int): The number of bits to represent all scores of residents
-        resident_score_bit_dict (dict[int, int]): The number of bits for each score of residents
+        bracket_bits (int): The number of bits to represent all players
+        score_total_bits (int): The number of bits to represent all scores of players
+        score_bit_dict (dict[int, int]): The number of bits for each score of players
 
     """
 
     bracket_bits: int
-    lower_bits: int
-    resident_score_total_bits: int
-    resident_score_bit_dict: dict[int, int]
+    score_total_bits: int
+    score_bit_dict: dict[int, int]
 
     @staticmethod
     def _get_score_bits(players: list[Player]) -> tuple[int, dict[int, int]]:
@@ -47,13 +45,10 @@ class State:
 
     @classmethod
     def from_data(cls, players: list[Player]) -> Self:
-        """Return a bracket given the minimal necessary information."""
-        resident_list = [player for player in players if player.role == PlayerRole.RESIDENT]
-        lower_list = [player for player in players if player.role == PlayerRole.LOWER]
-        resident_score_total_bits, resident_score_bit_dict = cls._get_score_bits(resident_list)
+        """Return a state valid for every bracket of the given players."""
+        score_total_bits, score_bit_dict = cls._get_score_bits(players)
         return cls(
-            bracket_bits=len(resident_list).bit_length(),
-            lower_bits=len(lower_list).bit_length(),
-            resident_score_total_bits=resident_score_total_bits,
-            resident_score_bit_dict=resident_score_bit_dict,
+            bracket_bits=len(players).bit_length(),
+            score_total_bits=score_total_bits,
+            score_bit_dict=score_bit_dict,
         )
