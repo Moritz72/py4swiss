@@ -41,7 +41,7 @@ class ByeMatcher(MatchingByeMatcher[Player]):
         matching = self._computer.get_matching()
         return self._players[matching[self._len]].points_with_acceleration
 
-    def is_single_downfloater_bye_assignee(self) -> bool:
+    def is_bye_only_downfloat(self) -> bool:
         """Check whether the only downfloater of the first bracket is going to receive the pairing-allocated bye."""
         matching = self._computer.get_matching()
         bye_score = self.get_bye_score()
@@ -49,6 +49,7 @@ class ByeMatcher(MatchingByeMatcher[Player]):
         if bye_score < self._top_score:
             return False
 
+        # Check whether all players in the highest bracket get paired only with each other or the bye.
         for i, j in enumerate(matching[: self._len]):
             if self._players[i].points_with_acceleration < self._top_score:
                 continue

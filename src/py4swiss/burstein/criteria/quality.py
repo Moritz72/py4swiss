@@ -42,8 +42,8 @@ class C6:
         """Initialize the instance."""
         # Since each occurrence of a score will be contained in at most one weight, the number of bits needed to
         # represent all such occurrences will always be greater than the sum of all weights in a round pairing.
-        self.shift = state.resident_score_total_bits
-        self._resident_score_bit_dict = state.resident_score_bit_dict
+        self.shift = state.score_total_bits
+        self._score_bit_dict = state.score_bit_dict
 
     def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
         """
@@ -60,8 +60,8 @@ class C6:
         # The weight contains all 0s except for two 1s accounting for the scores of the player involved in thus pair.
         # Thus, in sum this choice of weights will maximize the score of players paired in the current bracket which
         # means the scores of outgoing floaters are minimized.
-        weight += (zero | 1) << self._resident_score_bit_dict[player_1.points_with_acceleration]
-        weight += (zero | 1) << self._resident_score_bit_dict[player_2.points_with_acceleration]
+        weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
+        weight += (zero | 1) << self._score_bit_dict[player_2.points_with_acceleration]
 
         return weight
 
@@ -78,9 +78,9 @@ class C7:
     def __init__(self, state: State) -> None:
         """Initialize the instance."""
         # See C.5 and C.6 for comparison.
-        self.shift = state.lower_bits + state.resident_score_total_bits
-        self._resident_score_total_bits = state.resident_score_total_bits
-        self._resident_score_bit_dict = state.resident_score_bit_dict
+        self.shift = state.bracket_bits + state.score_total_bits
+        self._score_total_bits = state.score_total_bits
+        self._score_bit_dict = state.score_bit_dict
 
     def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
         """Return a weight based on the roles and scores of the given players."""
@@ -93,16 +93,16 @@ class C7:
         # See C.5 for comparison.
         # This choice maxmimizes the number of pairs in the lower bracket in sum.
         weight |= int(player_1.role >= PlayerRole.LOWER and player_2.role == PlayerRole.LOWER)
-        weight <<= self._resident_score_total_bits
+        weight <<= self._score_total_bits
 
         # See C.6 for comparison.
         # The weight contains all 0s except for a single 1 accounting for the score of the resident involved in thus
         # pair. Thus, in sum this choice of weights will maximize the score of outgoing floaters paired in the lower
         # bracket which means the scores of outgoing floaters in the lower bracket is minimized.
         if player_1.role == PlayerRole.RESIDENT and player_2.role == PlayerRole.LOWER:
-            weight += (zero | 1) << self._resident_score_bit_dict[player_1.points_with_acceleration]
+            weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
         elif player_2.role == PlayerRole.RESIDENT and player_1.role == PlayerRole.LOWER:
-            weight += (zero | 1) << self._resident_score_bit_dict[player_2.points_with_acceleration]
+            weight += (zero | 1) << self._score_bit_dict[player_2.points_with_acceleration]
 
         return weight
 

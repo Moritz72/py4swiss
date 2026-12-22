@@ -1,6 +1,6 @@
 from typing import Protocol, TypeGuard
 
-from trfparse import Acceleration, Color, ForbiddenGroup, Player, Team, Tournament as TrfTournament
+from trfparse import Acceleration, Bye, Color, ForbiddenGroup, Player, Team, Tournament as TrfTournament
 
 
 class Tournament(Protocol):
@@ -33,8 +33,8 @@ class Tournament(Protocol):
     teams: list[Team]
     accelerations: list[Acceleration]
     forbidden_groups: list[ForbiddenGroup]
+    byes: list[Bye]
 
-    absent_players: list[int]
     use_ranking_id: bool
 
 

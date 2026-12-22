@@ -1,9 +1,5 @@
-from collections.abc import Sequence
-
-from py4swiss.burstein.criteria import quality
 from py4swiss.burstein.player import Player, PlayerRole
-from py4swiss.burstein.state import State
-from py4swiss.matching import ColorCriterion, Matcher, PairingChecker
+from py4swiss.matching import Matcher
 
 
 class Pairer:
@@ -15,19 +11,13 @@ class Pairer:
         - Retrieve the chosen pairings after determining colors
     """
 
-    def __init__(
-        self,
-        players: list[Player],
-        pairing_checker: PairingChecker[Player],
-        state: State,
-        color_criteria: Sequence[ColorCriterion[Player]],
-    ) -> None:
-        """Initialize a new matcher along with the heterogeneous and homogeneous brackets."""
+    def __init__(self, players: list[Player], matcher: Matcher[Player]) -> None:
+        """Set up the given matcher for the bracket."""
         self._players = players
-        self._state = state
 
-        quality_criteria = (quality.C5(state), quality.C6(state), quality.C7(state), quality.C8(state))
-        self._matcher = Matcher(self._players, pairing_checker, quality_criteria, color_criteria, state.bracket_bits)
+        self._matcher = matcher
+        frozen = [player for player in self._players if player.role == PlayerRole.NONE]
+        self._matcher.set_up_bracket(self._players, frozen)
 
         self._resident_list = [player for player in self._players if player.role == PlayerRole.RESIDENT]
 

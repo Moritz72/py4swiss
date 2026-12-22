@@ -1,9 +1,6 @@
-from collections.abc import Sequence
-
-from py4swiss.dutch.criteria import quality
 from py4swiss.dutch.player import Player, PlayerRole
-from py4swiss.dutch.state import State
-from py4swiss.matching import ColorCriterion, Matcher, PairingChecker
+from py4swiss.dutch.state import BracketPlayers, State
+from py4swiss.matching import Matcher
 
 
 class Pairer:
@@ -21,42 +18,16 @@ class Pairer:
         - Retrieve the chosen pairings after determining colors
     """
 
-    def __init__(
-        self,
-        players: list[Player],
-        pairing_checker: PairingChecker[Player],
-        state: State,
-        color_criteria: Sequence[ColorCriterion[Player]],
-    ) -> None:
-        """Initialize a new bracket matcher along with the heterogeneous and homogeneous brackets."""
-        self._player = players
+    def __init__(self, matcher: Matcher[Player], state: State, players: BracketPlayers) -> None:
+        """Set up the given matcher for the bracket and initialize the heterogeneous and homogeneous brackets."""
         self._state = state
+        self._players = players
 
-        match_players = state.mdp_list + state.resident_list + state.lower_list + state.other_list
-        quality_criteria = (
-            quality.C5(state),
-            quality.C6(state),
-            quality.C7(state),
-            quality.C8(state),
-            quality.C9(state),
-            quality.C10(state),
-            quality.C11(state),
-            quality.C12(state),
-            quality.C13(state),
-            quality.C14(state),
-            quality.C15(state),
-            quality.C16(state),
-            quality.C17(state),
-            quality.C18(state),
-            quality.C19(state),
-            quality.C20(state),
-            quality.C21(state),
-        )
-        self._matcher = Matcher(
-            match_players, pairing_checker, quality_criteria, color_criteria, 3 * state.bracket_bits
-        )
+        match_players = players.mdp_list + players.resident_list + players.lower_list + players.other_list
+        self._matcher = matcher
+        self._matcher.set_up_bracket(match_players, players.other_list)
 
-        self._num: int = len(state.mdp_list + state.resident_list)
+        self._num: int = len(players.mdp_list + players.resident_list)
         self._heterogeneous_s1: list[Player] = []
         self._heterogeneous_s2: list[Player] = []
         self._homogeneous_s1: list[Player] = []
@@ -90,12 +61,12 @@ class Pairer:
 
         # As mentioned in the rules document, 4.4.1 is already taken care of by C.7, thus only 4.4.2 needs to be
         # considered.
-        for mdp in self._state.mdp_list:
+        for mdp in self._players.mdp_list:
             # If the MDP is currently unpaired, incentivize pairing it by adding 1 to each edge weight between it and
             # each resident. This will force the MDP to be paired in the new matching, if this is possible while still
             # satisfying all quality criteria as well as before this modification.
             if not self._has_resident_match(mdp):
-                self._matcher.add_to_weights(mdp, self._state.resident_list, 1)
+                self._matcher.add_to_weights(mdp, self._players.resident_list, 1)
                 self._matcher.update_matching()
 
             # If the MDP is paired after the optional modification, finalize the fact that it is in S1 by further
@@ -103,7 +74,7 @@ class Pairer:
             # MDPs is ordered by BSN, this ensures that 4.4.2 is adhered to.
             if self._has_resident_match(mdp):
                 self._heterogeneous_s1.append(mdp)
-                self._matcher.add_to_weights(mdp, self._state.resident_list, self._num)
+                self._matcher.add_to_weights(mdp, self._players.resident_list, self._num)
 
     def determine_heterogeneous_s2(self) -> None:
         """Determine the order of S2 in the heterogeneous bracket."""
@@ -123,7 +94,7 @@ class Pairer:
             # Incentivize the MDP being paired with the resident players. Pairing with the highest ranked resident is
             # incentivized the most, while pairing with the lowest is incentivized the least. This ensures that the MDP
             # is paired with the resident that has the lowest BSN out of all possible choices.
-            self._matcher.add_to_weights(mdp, self._state.resident_list[::-1], 0, increment=True)
+            self._matcher.add_to_weights(mdp, self._players.resident_list[::-1], 0, increment=True)
             self._matcher.update_matching()
 
             match = self._matcher.matching[mdp]
@@ -163,7 +134,7 @@ class Pairer:
 
         # Determine how many pairs can be formed after excluding the previously paired heterogeneous bracket.
         paired_residents = set(self._heterogeneous_s2)
-        remainder = [player for player in self._state.resident_list if player not in paired_residents]
+        remainder = [player for player in self._players.resident_list if player not in paired_residents]
         pairs = sum(self._has_resident_match(resident) for resident in remainder) // 2
 
         # Compose the original S1 and S2 based on the number of pairs.
@@ -251,7 +222,7 @@ class Pairer:
             # BSN, this ensures that 4.3.2.4 is adhered to.
             if not self._in_s2(resident):
                 exchanges -= 1
-                self._matcher.remove_weights(resident, higher_residents + self._state.lower_list)
+                self._matcher.remove_weights(resident, higher_residents + self._players.lower_list)
 
             # Remove the performed modification, as to not interfere with future iterations.
             if not was_exchanged:
@@ -289,10 +260,6 @@ class Pairer:
             # adhered to.
             self._matcher.finalize_match(resident, match)
 
-    def get_provisional_matching(self) -> dict[Player, Player]:
-        """Return the current matching, including the provisional opponents of the downfloaters."""
-        return self._matcher.matching
-
     def get_player_pairs(self) -> list[tuple[Player, Player]]:
         """
         Return the chosen pairings as a list of tuples.
@@ -312,3 +279,26 @@ class Pairer:
                 player_pairs.append(self._matcher.get_player_pair(player_1, player_2))
 
         return player_pairs
+
+    def update_is_bye_only_downfloat(self) -> None:
+        """Update the flag to indicate that the next scoring bracket will downfloat only the bye assignee."""
+        # This matters only when there are other players with the same amount of points in the pairing bracket.
+        # Thus, this happens only once.
+        if self._state.is_bye_only_downfloat:
+            self._state.is_bye_only_downfloat = False
+            return
+
+        if len(self._players.lower_list) == 0:
+            return
+
+        # Check if the score bracket is low enough yet
+        next_score = self._players.lower_list[0].points_with_acceleration
+        if self._state.bye_score is None or next_score > self._state.bye_score:
+            return
+
+        # Check whether the next bracket will downfloat only the bye assignee.
+        for player_1, player_2 in self._matcher.matching.items():
+            if min(player_1.role, player_2.role) < PlayerRole.LOWER <= max(player_1.role, player_2.role):
+                return
+
+        self._state.is_bye_only_downfloat = True

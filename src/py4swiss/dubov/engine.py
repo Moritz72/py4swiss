@@ -2,11 +2,11 @@ import typing_extensions
 
 from py4swiss.common import Pairing, PairingEngine, Tournament
 from py4swiss.dubov.bracket import Bracket
-from py4swiss.dubov.criteria import absolute, bye, color
+from py4swiss.dubov.criteria import absolute, bye, color, quality
 from py4swiss.dubov.pairer import Pairer
 from py4swiss.dubov.player import Player, get_players
 from py4swiss.dubov.state import State
-from py4swiss.matching import ByeMatcher, PairingChecker
+from py4swiss.matching import ByeMatcher, Matcher, PairingChecker
 
 
 class Engine(PairingEngine):
@@ -82,12 +82,21 @@ class Engine(PairingEngine):
             player_pairs.append((bye_player, bye_player))
             players.remove(bye_player)
 
+        state = State.from_data(players, round_number, trf.rounds)
+        quality_criteria = (
+            quality.C5(state),
+            quality.C6(state),
+            quality.C7(state),
+            quality.C8(state),
+            quality.C9(state),
+            quality.C10(state),
+        )
+        matcher = Matcher(players, pairing_checker, quality_criteria, color_critera, state.bracket_bits)
         bracket = Bracket(players)
 
         # Determine the bracket pairings and save the results until there are none left.
         while not bracket.is_finished():
-            state = State.from_data(bracket.players, round_number, trf.rounds)
-            pairer = Pairer(bracket.players, pairing_checker, state, color_critera)
+            pairer = Pairer(bracket.players, matcher, state)
             bracket_pairings = cls._get_bracket_pairs(pairer)
 
             bracket.apply_pairings(bracket_pairings)

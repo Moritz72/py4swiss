@@ -55,11 +55,8 @@ def _scoring_code(round_result: RoundResult) -> str:
 
 def get_pairable_players(trf: Tournament, round_number: int) -> list[Player]:
     """Return all players to be paired in the given round."""
-    return [
-        player
-        for player in trf.players
-        if len(player.rounds) == round_number and player.number not in trf.absent_players
-    ]
+    round_byes = {bye.number for bye in trf.byes if bye.round_number == round_number}
+    return [player for player in trf.players if len(player.rounds) == round_number and player.number not in round_byes]
 
 
 def get_round_points(trf: Tournament, round_result: RoundResult) -> int:

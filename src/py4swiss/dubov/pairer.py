@@ -1,10 +1,7 @@
-from collections.abc import Sequence
-
 from py4swiss.common import ColorPreferenceSide
-from py4swiss.dubov.criteria import quality
 from py4swiss.dubov.player import Player, PlayerRole
 from py4swiss.dubov.state import State
-from py4swiss.matching import ColorCriterion, Matcher, PairingChecker
+from py4swiss.matching import Matcher
 
 
 class Pairer:
@@ -18,26 +15,14 @@ class Pairer:
         - Retrieve the chosen pairings after determining colors
     """
 
-    def __init__(
-        self,
-        players: list[Player],
-        pairing_checker: PairingChecker[Player],
-        state: State,
-        color_criteria: Sequence[ColorCriterion[Player]],
-    ) -> None:
-        """Initialize a new matcher along with the heterogeneous and homogeneous brackets."""
+    def __init__(self, players: list[Player], matcher: Matcher[Player], state: State) -> None:
+        """Set up the given matcher for the bracket."""
         self._players = players
         self._state = state
 
-        quality_criteria = (
-            quality.C5(state),
-            quality.C6(state),
-            quality.C7(state),
-            quality.C8(state),
-            quality.C9(state),
-            quality.C10(state),
-        )
-        self._matcher = Matcher(self._players, pairing_checker, quality_criteria, color_criteria, state.bracket_bits)
+        self._matcher = matcher
+        # Any player of a lower score group might be upfloated, so no players are far away from the bracket.
+        self._matcher.set_up_bracket(self._players, [])
 
         self._resident_list = [player for player in self._players if player.role == PlayerRole.RESIDENT]
         self._lower_list = [player for player in self._players if player.role == PlayerRole.LOWER]
