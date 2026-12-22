@@ -7,7 +7,10 @@ class PlayerProtocol(Protocol):
     """Protocol representing a player to be paired."""
 
     id: int
-    role: int
+
+    @property
+    def role(self) -> int:
+        """Return the player role."""
 
     @typing_extensions.override
     def __hash__(self) -> int:

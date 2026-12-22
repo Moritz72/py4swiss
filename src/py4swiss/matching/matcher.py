@@ -30,13 +30,7 @@ class Matcher(Generic[P]):
         color_criteria: Sequence[ColorCriterion[P]],
         extra_bits: int,
     ) -> None:
-        """
-        Set up a new matcher.
-
-        Which players are allowed to be paired with each other according to the absolute criteria does not depend on the
-        bracket and is thus determined only once. The same holds for the quality criteria, which is why the graph can
-        be created right away.
-        """
+        """Set up a new matcher."""
         self._players = players
         self._quality_criteria = quality_criteria
         self._color_criteria = color_criteria
@@ -72,16 +66,7 @@ class Matcher(Generic[P]):
         self.matching: dict[P, P] = {}
 
     def set_up_bracket(self, players: list[P], frozen: Sequence[P]) -> None:
-        """
-        Prepare the matcher for pairing a bracket by updating the weights of the graph.
-
-        The given players are the ones still to be paired in the given order, which includes the players of the current
-        bracket as well as all remaining ones. The weights of the edges between them are determined by the quality
-        criteria, while all edges to any other player are removed.
-
-        The given frozen players are the ones too far away from the current bracket to influence its pairing, beyond
-        having to remain pairable. Once the edges of these players have been set up, they are not recomputed anymore.
-        """
+        """Prepare the matcher for pairing a bracket by updating the weights of the graph."""
         active = [self._get_index(player) for player in players]
         roles = {i: player.role for i, player in zip(active, players, strict=True)}
         frozen_indices = {self._get_index(player) for player in frozen}
