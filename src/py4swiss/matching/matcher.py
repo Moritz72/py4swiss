@@ -172,8 +172,7 @@ class Matcher(Generic[P]):
         # round pairing, the values of a quality criterion with lower importance can not overflow to parts reserved for
         # a criterion with higher importance.
         for criterion in self._quality_criteria:
-            weight <<= criterion.shift
-            weight += criterion.get_weight(player_1, player_2, self._zero_weight)
+            weight = criterion.add_weight(player_1, player_2, weight)
 
         # Extra bits
         weight <<= self._extra_bits

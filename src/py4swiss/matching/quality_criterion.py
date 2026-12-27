@@ -11,5 +11,5 @@ class QualityCriterion(Protocol, Generic[P]):
 
     shift: int
 
-    def get_weight(self, player_1: P, player_2: P, zero: DynamicUint) -> DynamicUint:
-        """Return the criterion weight for the given players."""
+    def add_weight(self, player_1: P, player_2: P, weight: DynamicUint) -> DynamicUint:
+        """Shift the given weight by the criterion's shift, add the criterion's components and return it."""

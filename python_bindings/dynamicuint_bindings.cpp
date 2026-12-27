@@ -40,12 +40,12 @@ PYBIND11_MODULE(dynamicuint, m) {
         // In-place operators
         .def(py::self += py::self)
         .def(py::self -= py::self)
-        .def("__iadd__", [](DynamicUint &a, std::uintmax_t b){ a += b; return a; })
-        .def("__isub__", [](DynamicUint &a, std::uintmax_t b){ a -= b; return a; })
-        .def("__ior__", [](DynamicUint &a, std::uintmax_t b){ a |= b; return a; })
-        .def("__iand__", [](DynamicUint &a, std::uintmax_t b){ a &= b; return a; })
-        .def("__ilshift__", [](DynamicUint &a, std::uintmax_t b){ a <<= b; return a; })
-        .def("__irshift__", [](DynamicUint &a, std::uintmax_t b){ a >>= b; return a; })
+        .def("__iadd__", [](DynamicUint &a, std::uintmax_t b) -> DynamicUint &{ a += b; return a; })
+        .def("__isub__", [](DynamicUint &a, std::uintmax_t b) -> DynamicUint &{ a -= b; return a; })
+        .def("__ior__", [](DynamicUint &a, std::uintmax_t b) -> DynamicUint &{ a |= b; return a; })
+        .def("__iand__", [](DynamicUint &a, std::uintmax_t b) -> DynamicUint &{ a &= b; return a; })
+        .def("__ilshift__", [](DynamicUint &a, std::uintmax_t b) -> DynamicUint &{ a <<= b; return a; })
+        .def("__irshift__", [](DynamicUint &a, std::uintmax_t b) -> DynamicUint &{ a >>= b; return a; })
 
         // Comparisons
         .def(py::self == py::self)
@@ -103,6 +103,15 @@ PYBIND11_MODULE(dynamicuint, m) {
                 return "<DynamicUint " + result.substr(first_one) + ">";
             }
             return std::string("<DynamicUint 0>");
+        })
+
+        // Add 2^bit in place without the caller having to build a value of matching size
+        .def("add_bit", [](DynamicUint &a, std::size_t bit) -> DynamicUint & {
+            DynamicUint value = a & 0;
+            value |= 1;
+            value <<= bit;
+            a += value;
+            return a;
         })
 
         // Expose shiftGrow

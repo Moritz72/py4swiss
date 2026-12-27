@@ -80,8 +80,7 @@ class ByeMatcher(Generic[P]):
         # round pairing, the values of a quality criterion with lower importance can not overflow to parts reserved for
         # a criterion with higher importance.
         for criterion in self._criteria:
-            weight <<= criterion.shift
-            weight += criterion.get_weight(player, self._zero_weight)
+            weight = criterion.add_weight(player, weight)
 
         return weight
 

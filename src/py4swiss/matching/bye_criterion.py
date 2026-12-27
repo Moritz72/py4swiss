@@ -11,5 +11,5 @@ class ByeCriterion(Protocol, Generic[P]):
 
     shift: int
 
-    def get_weight(self, player: P, zero: DynamicUint) -> DynamicUint:
-        """Return the criterion weight for the given players and state."""
+    def add_weight(self, player: P, weight: DynamicUint) -> DynamicUint:
+        """Shift the given weight by the criterion's shift, add the criterion's components and return it."""

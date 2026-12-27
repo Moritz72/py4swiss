@@ -107,3 +107,6 @@ class DynamicUint:
         Bits which overflow are moved to the next highest part accordingly. If an overflow from the highest part occurs,
         a new highest part is added to capture the overflow.
         """
+
+    def add_bit(self, bit: int) -> Self:
+        """Add 2 to the power of the given bit position in place and return the instance."""

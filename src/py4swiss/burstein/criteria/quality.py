@@ -17,9 +17,9 @@ class C5:
         # greater than the sum of all weights.
         self.shift = state.bracket_bits
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 1, if the given players are both residents, else 0."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between residents count as pairs.
         if player_1.role != PlayerRole.RESIDENT or player_2.role != PlayerRole.RESIDENT:
@@ -45,13 +45,13 @@ class C6:
         self.shift = state.score_total_bits
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight based on the scores of the given players.
 
         However, if one of them is not a resident, then a weight of 0 will be returned.
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings of residents are considered.
         if player_1.role != PlayerRole.RESIDENT or player_2.role != PlayerRole.RESIDENT:
@@ -60,8 +60,8 @@ class C6:
         # The weight contains all 0s except for two 1s accounting for the scores of the player involved in thus pair.
         # Thus, in sum this choice of weights will maximize the score of players paired in the current bracket which
         # means the scores of outgoing floaters are minimized.
-        weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
-        weight += (zero | 1) << self._score_bit_dict[player_2.points_with_acceleration]
+        weight.add_bit(self._score_bit_dict[player_1.points_with_acceleration])
+        weight.add_bit(self._score_bit_dict[player_2.points_with_acceleration])
 
         return weight
 
@@ -82,16 +82,16 @@ class C7:
         self._score_total_bits = state.score_total_bits
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight based on the roles and scores of the given players."""
-        weight = DynamicUint(zero)
-
         # Only pairings of a residents of the current or lower bracket are considered.
         if PlayerRole.NONE in (player_1.role, player_2.role):
+            weight <<= self.shift
             return weight
 
         # See C.5 for comparison.
         # This choice maxmimizes the number of pairs in the lower bracket in sum.
+        weight <<= self.shift - self._score_total_bits
         weight |= int(player_1.role >= PlayerRole.LOWER and player_2.role == PlayerRole.LOWER)
         weight <<= self._score_total_bits
 
@@ -100,9 +100,9 @@ class C7:
         # pair. Thus, in sum this choice of weights will maximize the score of outgoing floaters paired in the lower
         # bracket which means the scores of outgoing floaters in the lower bracket is minimized.
         if player_1.role == PlayerRole.RESIDENT and player_2.role == PlayerRole.LOWER:
-            weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
+            weight.add_bit(self._score_bit_dict[player_1.points_with_acceleration])
         elif player_2.role == PlayerRole.RESIDENT and player_1.role == PlayerRole.LOWER:
-            weight += (zero | 1) << self._score_bit_dict[player_2.points_with_acceleration]
+            weight.add_bit(self._score_bit_dict[player_2.points_with_acceleration])
 
         return weight
 
@@ -120,14 +120,14 @@ class C8:
         # See C.5.
         self.shift = state.bracket_bits
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight of 1 except for some special cases.
 
         Case 1: None of the given players are residents
         Case 2: Both players have the same color preference side
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between residents count as pairs.
         if player_1.role != PlayerRole.RESIDENT or player_2.role != PlayerRole.RESIDENT:

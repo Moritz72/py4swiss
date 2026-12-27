@@ -18,16 +18,16 @@ class C5:
         self.shift = state.total_bits
         self._bye_score = state.bye_score
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 1 plus the number of given players which can not receive the pairing-allocated bye."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Any pair counts towards completing the round pairing. Additionally, pairing players who must not receive the
         # pairing-allocated bye is preferred, so that the unpaired player is a valid bye assignee.
         weight |= 1
         for player in (player_1, player_2):
             too_high = self._bye_score is not None and player.points_with_acceleration > self._bye_score
-            weight += zero | int(player.bye_received or too_high)
+            weight += int(player.bye_received or too_high)
 
         return weight
 
@@ -44,9 +44,9 @@ class C6:
         """Initialize the instance."""
         self.shift = state.bracket_bits
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:  # noqa: ARG002
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:  # noqa: ARG002
         """Return a weight of 1, if both players are either MDPs or residents, else 0."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER:
@@ -70,15 +70,15 @@ class C7:
         self.shift = state.score_total_bits
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight counting the score of the higher ranked player as paired."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER:
             return weight
 
-        weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
+        weight.add_bit(self._score_bit_dict[player_1.points_with_acceleration])
 
         return weight
 
@@ -98,17 +98,17 @@ class C8:
         self._score_total_bits = state.score_total_bits
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight for pairs within the next bracket, containing both their number and their scores."""
-        weight = DynamicUint(zero)
-
         # Only pairings whose lower ranked player is in the next bracket count.
         if player_2.role != PlayerRole.LOWER:
+            weight <<= self.shift
             return weight
 
+        weight <<= self.shift - self._score_total_bits
         weight |= 1
         weight <<= self._score_total_bits
-        weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
+        weight.add_bit(self._score_bit_dict[player_1.points_with_acceleration])
 
         return weight
 
@@ -131,9 +131,9 @@ class C9:
         # Retain a reference to detect when the only downfloat will be the bye assignee.
         self._state = state
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return the sum of the ranks of the given players who could receive the pairing-allocated bye."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only if the only downfloat is the bye assignee.
         if not self._state.is_bye_only_downfloat:
@@ -141,7 +141,7 @@ class C9:
 
         for player in (player_1, player_2):
             if player.points_with_acceleration == self._bye_score:
-                weight += (zero | 1) << self._unplayed_games_bit_dict[len(player.opponents)]
+                weight.add_bit(self._unplayed_games_bit_dict[len(player.opponents)])
 
         return weight
 
@@ -159,9 +159,9 @@ class C10:
         """Initialize the instance."""
         self.shift = state.bracket_bits
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 1, unless a player would end up with a colour difference of more than 2."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER:
@@ -191,10 +191,9 @@ class C11:
         """Initialize the instance."""
         self.shift = state.bracket_bits
 
-    @classmethod
-    def get_weight(cls, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 1, unless a player would get the same colour three times in a row."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER:
@@ -237,10 +236,9 @@ class C12:
         """Initialize the instance."""
         self.shift = state.bracket_bits
 
-    @classmethod
-    def get_weight(cls, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 1, if the colour preferences of the given players are compatible."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER:
@@ -263,9 +261,9 @@ class C13:
         """Initialize the instance."""
         self.shift = state.bracket_bits
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 1, unless one of the given players is denied a strong colour preference."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER:
@@ -297,14 +295,14 @@ class C14:
         self.shift = state.bracket_bits if state.one_round_played else 0
         self._one_round_played = state.one_round_played
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return the number of prevented repeated downfloats.
 
         This counts the given players who downfloated the previous round and are prevented from being a resident
         downfloater by this pair.
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._one_round_played:
@@ -330,9 +328,9 @@ class C15:
         self.shift = state.bracket_bits if state.one_round_played else 0
         self._one_round_played = state.one_round_played
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 0, if the pair makes an MDP opponent upfloat again after the previous round, else 1."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._one_round_played:
@@ -357,14 +355,14 @@ class C16:
         self.shift = state.bracket_bits if state.two_rounds_played else 0
         self._two_rounds_played = state.two_rounds_played
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return the number of prevented repeated downfloats.
 
         This counts the given players who downfloated two rounds before and are prevented from being a resident
         downfloater by this pair.
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._two_rounds_played:
@@ -390,9 +388,9 @@ class C17:
         self.shift = state.bracket_bits if state.two_rounds_played else 0
         self._two_rounds_played = state.two_rounds_played
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 0, if the pair makes an MDP opponent upfloat again after two rounds before, else 1."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._two_rounds_played:
@@ -418,9 +416,9 @@ class C18:
         self._one_round_played = state.one_round_played
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight counting the scores of the given players who downfloated the previous round as paired."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._one_round_played:
@@ -428,7 +426,7 @@ class C18:
 
         for player in (player_1, player_2):
             if player.float_1 == Float.DOWN:
-                weight += (zero | 1) << self._score_bit_dict[player.points_with_acceleration]
+                weight.add_bit(self._score_bit_dict[player.points_with_acceleration])
 
         return weight
 
@@ -448,13 +446,13 @@ class C19:
         self._one_round_played = state.one_round_played
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight counting the score of the higher ranked player as paired.
 
         The weight is 0, if the pair makes an MDP opponent upfloat again after the previous round.
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._one_round_played:
@@ -462,7 +460,7 @@ class C19:
 
         upfloat = player_1.points_with_acceleration > player_2.points_with_acceleration
         if not (upfloat and player_2.float_1 == Float.UP):
-            weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
+            weight.add_bit(self._score_bit_dict[player_1.points_with_acceleration])
 
         return weight
 
@@ -481,9 +479,9 @@ class C20:
         self._two_rounds_played = state.two_rounds_played
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight counting the scores of the given players who downfloated two rounds before as paired."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._two_rounds_played:
@@ -491,7 +489,7 @@ class C20:
 
         for player in (player_1, player_2):
             if player.float_2 == Float.DOWN:
-                weight += (zero | 1) << self._score_bit_dict[player.points_with_acceleration]
+                weight.add_bit(self._score_bit_dict[player.points_with_acceleration])
 
         return weight
 
@@ -511,13 +509,13 @@ class C21:
         self._two_rounds_played = state.two_rounds_played
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight counting the score of the higher ranked player as paired.
 
         The weight is 0, if the pair makes an MDP opponent upfloat again after two rounds before.
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings between MDPs or residents count.
         if player_2.role <= PlayerRole.LOWER or not self._two_rounds_played:
@@ -525,6 +523,6 @@ class C21:
 
         upfloat = player_1.points_with_acceleration > player_2.points_with_acceleration
         if not (upfloat and player_2.float_2 == Float.UP):
-            weight += (zero | 1) << self._score_bit_dict[player_1.points_with_acceleration]
+            weight.add_bit(self._score_bit_dict[player_1.points_with_acceleration])
 
         return weight
