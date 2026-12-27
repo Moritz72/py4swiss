@@ -50,7 +50,7 @@ class B6:
         return weight
 
     def add_player_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:  # noqa: ARG002
-        """Add 1 to the given weight, if the lower ranked player is in the highest scoring group, and return it."""
+        """Add 1 to the given weight, if the lower ranked player is in the highest scoring group."""
         if player_2.points_with_acceleration < self._top_score:
             return weight
 
