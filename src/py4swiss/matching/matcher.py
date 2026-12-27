@@ -55,6 +55,8 @@ class Matcher(Generic[P]):
         for _ in range(self._len):
             self._computer.add_vertex()
 
+        self._neighbors: list[set[int]] = [set() for _ in range(self._len)]
+
         # Vertices (by index) of the players of the current bracket together with their roles
         self._active: list[int] = []
         self._roles: dict[int, int] = {}
@@ -73,7 +75,7 @@ class Matcher(Generic[P]):
 
         # Remove the edges of players who are no longer part of the pairing.
         for i in set(self._active).difference(active):
-            for k in range(self._len):
+            for k in list(self._neighbors[i]):
                 self._remove_weight(i, k)
 
         # Players with an unchanged role have unchanged weights to each other.
@@ -89,7 +91,7 @@ class Matcher(Generic[P]):
                 if not self._allowed[i][j]:
                     continue
 
-                key = (min(i, j), max(i, j))
+                key = (i, j) if i < j else (j, i)
                 stale = (i in frozen_indices or j in frozen_indices) and key in self._base_weights
                 if not stale and (i in changed or j in changed):
                     self._base_weights[key] = self._get_weight(players[a], players[b])
@@ -119,7 +121,9 @@ class Matcher(Generic[P]):
         """Set the edge weight between the vertices with the given indices to the given weight."""
         self._weights[i][j] = weight
         self._weights[j][i] = weight
-        self._modified.add((min(i, j), max(i, j)))
+        self._modified.add((i, j) if i < j else (j, i))
+        self._neighbors[i].add(j)
+        self._neighbors[j].add(i)
         self._computer.set_edge_weight(i, j, weight)
 
     def _remove_weight(self, i: int, j: int) -> None:
@@ -131,7 +135,9 @@ class Matcher(Generic[P]):
             return
 
         weight &= 0
-        self._modified.add((min(i, j), max(i, j)))
+        self._neighbors[i].discard(j)
+        self._neighbors[j].discard(i)
+        self._modified.add((i, j) if i < j else (j, i))
         self._computer.set_edge_weight(i, j, weight)
 
     def _get_max_weight(self) -> DynamicUint:
@@ -227,8 +233,9 @@ class Matcher(Generic[P]):
 
         # Removing all edges between the given players and any other players besides one another will force the matching
         # algorithm to match the given players with each other.
-        for k in range(self._len):
+        for k in list(self._neighbors[i]):
             self._remove_weight(i, k)
+        for k in list(self._neighbors[j]):
             self._remove_weight(j, k)
         self._set_weight(i, j, DynamicUint(self._max_weight))
 
