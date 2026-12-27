@@ -17,9 +17,9 @@ class C5:
         # greater than the sum of all weights.
         self.shift = state.bracket_bits
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight of 1, if the given players are both residents, else 0."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings involving residents count as pairs.
         if player_1.role == PlayerRole.LOWER:
@@ -49,13 +49,13 @@ class C6:
         self.shift = state.score_total_bits
         self._score_bit_dict = state.score_bit_dict
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight based on the score difference of the given players.
 
         However, if they are both residents or both non-residents, then a weight of 0 will be returned.
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings involving residents count as pairs.
         if player_1.role == PlayerRole.LOWER:
@@ -68,8 +68,7 @@ class C6:
         # pair. Since the first player is always a resident, the score difference is determined by the score of the
         # second player. Thus, in sum this choice of weights will minimize the score difference of the full round
         # pairing.
-        weight |= 1
-        weight <<= self._score_bit_dict[player_2.points_with_acceleration]
+        weight.add_bit(self._score_bit_dict[player_2.points_with_acceleration])
 
         return weight
 
@@ -87,14 +86,14 @@ class C7:
         # See C.5.
         self.shift = state.bracket_bits
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight of 1 except for some special cases.
 
         Case 1: None of the given players are residents
         Case 2: Both players have the same color preference side
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         # Only pairings involving residents count as pairs.
         if player_1.role == PlayerRole.LOWER:
@@ -124,7 +123,7 @@ class C8:
         self.shift = 0 if state.is_last_round else state.bracket_bits
         self._is_last_round = state.is_last_round
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight of 1 if all the following conditions hold (otherwise return a weight of 0).
 
@@ -132,7 +131,7 @@ class C8:
         Conditon 2: The non-resident is not a maximum upfloater
         Conditon 3: The current round is not the last one
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         if self._is_last_round:
             return weight
@@ -161,7 +160,7 @@ class C9:
         self._upfloat_bit_dict = state.upfloat_bit_dict
         self._is_last_round = state.is_last_round
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight based on the number of times a maximum upfloater was upfloated.
 
@@ -171,7 +170,7 @@ class C9:
         Conditon 2: The non-resident is a maximum upfloater
         Conditon 3: The current round is not the last one
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         if self._is_last_round:
             return weight
@@ -184,8 +183,7 @@ class C9:
             return weight
 
         # See C.6 for comparison
-        weight |= 1
-        weight <<= self._upfloat_bit_dict[player_2.upfloats]
+        weight.add_bit(self._upfloat_bit_dict[player_2.upfloats])
 
         return weight
 
@@ -205,7 +203,7 @@ class C10:
         self._is_first_round = state.is_first_round
         self._is_last_round = state.is_last_round
 
-    def get_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:
         """
         Return a weight based on the number of times a maximum upfloater was upfloated.
 
@@ -215,7 +213,7 @@ class C10:
         Condition 2: The non-resident was not upfloated in the previous round
         Condition 3: The current round is not the last one
         """
-        weight = DynamicUint(zero)
+        weight <<= self.shift
 
         if self._is_first_round or self._is_last_round:
             return weight

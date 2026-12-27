@@ -18,9 +18,9 @@ class B5:
         self.shift = len(points_set).bit_length()
         self._points_dict = {value: rank + 1 for rank, value in enumerate(sorted(points_set, reverse=True))}
 
-    def get_weight(self, player: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight depending on the score group of the given player."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
         weight |= self._points_dict[player.points_with_acceleration]
         return weight
 
@@ -43,18 +43,17 @@ class B6:
         self.shift = sum(1 for player in players if player.points_with_acceleration == top_score).bit_length()
         self._top_score = top_score
 
-    def get_weight(self, player: Player, zero: DynamicUint) -> DynamicUint:  # noqa: ARG002
+    def add_weight(self, player: Player, weight: DynamicUint) -> DynamicUint:  # noqa: ARG002
         """Return a weight depending on the number of games played by the given player."""
         # The actual weight value needs to be assigned to the weight between players instead of the weight with the bye.
-        return DynamicUint(zero)
+        weight <<= self.shift
+        return weight
 
-    def get_player_weight(self, player_1: Player, player_2: Player, zero: DynamicUint) -> DynamicUint:  # noqa: ARG002
-        """Return a weight depending on the number of games played by the given player."""
-        weight = DynamicUint(zero)
-
+    def add_player_weight(self, player_1: Player, player_2: Player, weight: DynamicUint) -> DynamicUint:  # noqa: ARG002
+        """Add 1 to the given weight, if the lower ranked player is in the highest scoring group."""
         if player_2.points_with_acceleration < self._top_score:
             return weight
 
-        weight |= 1
+        weight += 1
 
         return weight

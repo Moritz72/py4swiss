@@ -18,9 +18,9 @@ class B3:
         self.shift = len(points_set).bit_length()
         self._points_dict = {value: rank for rank, value in enumerate(sorted(points_set, reverse=True))}
 
-    def get_weight(self, player: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight depending on the score group of the given player."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
         weight |= self._points_dict[player.points_with_acceleration]
         return weight
 
@@ -40,8 +40,8 @@ class B4:
         self.shift = len(games_set).bit_length()
         self._games_dict = {value: rank for rank, value in enumerate(sorted(games_set, reverse=True))}
 
-    def get_weight(self, player: Player, zero: DynamicUint) -> DynamicUint:
+    def add_weight(self, player: Player, weight: DynamicUint) -> DynamicUint:
         """Return a weight depending on the number of games played by the given player."""
-        weight = DynamicUint(zero)
+        weight <<= self.shift
         weight |= self._games_dict[len(player.opponents)]
         return weight

@@ -32,9 +32,7 @@ class ByeMatcher(MatchingByeMatcher[Player]):
         for criterion in self._criteria:
             weight <<= criterion.shift
 
-        weight += self._player_criterion.get_player_weight(player_1, player_2, self._zero_weight)
-
-        return weight
+        return self._player_criterion.add_player_weight(player_1, player_2, weight)
 
     def get_bye_score(self) -> int:
         """Return the score of the bye assignee."""

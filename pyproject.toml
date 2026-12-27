@@ -1,6 +1,6 @@
 [project]
 name = "py4swiss"
-version = "0.5.0"
+version = "0.5.1"
 requires-python = ">=3.11"
 description = "A package to pair swiss tournaments"
 readme = "README.md"

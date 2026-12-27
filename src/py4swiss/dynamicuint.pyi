@@ -20,14 +20,14 @@ class DynamicUint:
         integer value.
         """
 
-    def __add__(self, other: Self) -> Self:
+    def __add__(self, other: Self | int) -> Self:
         """
         Call 'add' pointwise on all integer parts.
 
         Note that this will not work properly if the number of parts varies.
         """
 
-    def __sub__(self, other: Self) -> Self:
+    def __sub__(self, other: Self | int) -> Self:
         """
         Call 'subtract' pointwise on all integer parts.
 
@@ -56,10 +56,10 @@ class DynamicUint:
         ignored.
         """
 
-    def __iadd__(self, other: Self) -> Self:
+    def __iadd__(self, other: Self | int) -> Self:
         """In-place version of __add__()."""
 
-    def __isub__(self, other: Self) -> Self:
+    def __isub__(self, other: Self | int) -> Self:
         """In-place version of __sub__()."""
 
     def __ior__(self, other: int) -> Self:
@@ -107,3 +107,6 @@ class DynamicUint:
         Bits which overflow are moved to the next highest part accordingly. If an overflow from the highest part occurs,
         a new highest part is added to capture the overflow.
         """
+
+    def add_bit(self, bit: int) -> Self:
+        """Add 2 to the power of the given bit position in place and return the instance."""
