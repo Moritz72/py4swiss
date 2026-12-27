@@ -144,11 +144,11 @@ def get_players(trf: Tournament) -> Iterator[Player]:
     sonneborn_berger_dict = _get_sonneborn_berger_dict(trf)
 
     round_number = min(len(player.rounds) for player in trf.players)
-    players = get_pairable_players(trf, round_number)
+    players = get_pairable_players(trf, round_number + 1)
 
     accelerations = {}
     for acceleration in trf.accelerations:
-        if acceleration.round_number - 1 == round_number:
+        if acceleration.round_number == round_number + 1:
             accelerations[acceleration.number] = round(acceleration.points * 10)
 
     for i, player in enumerate(players):

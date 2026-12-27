@@ -2,49 +2,76 @@ from pathlib import Path
 
 import pytest
 import trfparse
-from trfparse import Color
+from swissbench.dubov.evaluation import evaluate
+from swissbench.orchestration.engines import ChesspairingEngine
+from swissbench.orchestration.testing import check_optimality
+from swissbench.orchestration.tournaments import RandomTournamentGenerator, TournamentManager
 
 from py4swiss.common import PairingError
 from py4swiss.common.tournament import has_required_values
 from py4swiss.dubov import Engine as DubovEngine
-from tests.helpers.pairing_engine_clients import CppDubovSystemClient, Py4SwissDubovClient
-from tests.helpers.pairing_engine_comparers import RandomResultsComparer
+from tests.helpers.py4swiss_engine import Py4SwissEngine
 
 DATA_DIRECTORY = Path(__file__).parent / "data"
 
 
-def test_simple(tmp_path: Path) -> None:
-    """Compare to CPPDubovSystem for tournaments with simple conditions."""
-    comparer = RandomResultsComparer(Py4SwissDubovClient, CppDubovSystemClient, tmp_path, strict=False)
+@pytest.mark.seed(5321)
+def test_simple(tournament_manager: TournamentManager) -> None:
+    """Compare to chesspairing for tournaments with simple conditions."""
+    engines = [ChesspairingEngine("dubov"), Py4SwissEngine("dubov")]
 
-    comparer("small_1", 7, 3463, initial_color=Color.WHITE, rounds=5)
-    comparer("small_2", 8, 8556, initial_color=Color.WHITE, rounds=5)
-    comparer("small_3", 9, 1244, initial_color=Color.WHITE, rounds=5)
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=5, timeout=1)
 
-    comparer("medium_1", 33, 7434, initial_color=Color.WHITE, rounds=7)
-    comparer("medium_2", 34, 9862, initial_color=Color.WHITE, rounds=7)
-    comparer("medium_3", 35, 4912, initial_color=Color.WHITE, rounds=7)
-
-    comparer("large_1", 78, 5235, initial_color=Color.WHITE, rounds=9)
-    comparer("large_2", 79, 9421, initial_color=Color.WHITE, rounds=9)
-    comparer("large_3", 80, 3466, initial_color=Color.WHITE, rounds=9)
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
 
 
-def test_configuration(tmp_path: Path) -> None:
-    """Compare to CPPDubovSystem for tournaments with various configurations."""
-    comparer = RandomResultsComparer(Py4SwissDubovClient, CppDubovSystemClient, tmp_path, strict=False)
+@pytest.mark.seed(6453)
+def test_acceleration(tournament_manager: TournamentManager, tournament_generator: RandomTournamentGenerator) -> None:
+    """Compare to chesspairing for tournaments with accelerated rounds."""
+    engines = [ChesspairingEngine("dubov"), Py4SwissEngine("dubov")]
+    tournament_generator.config.acceleration_rate = 0.5
 
-    comparer("small", 7, 5325, initial_color=Color.BLACK, rounds=4)
-    comparer("medium", 28, 5952, initial_color=Color.WHITE, rounds=6)
-    comparer("large", 75, 9389, initial_color=Color.BLACK, rounds=9)
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=5, timeout=1)
+
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
 
 
-def test_rare_situations(tmp_path: Path) -> None:
-    """Test rare situations that might not come up in regular testing."""
+@pytest.mark.seed(9093)
+def test_forbidden_pairs(
+    tournament_manager: TournamentManager, tournament_generator: RandomTournamentGenerator
+) -> None:
+    """Compare to chesspairing for tournaments with forbidden pairs."""
+    engines = [ChesspairingEngine("dubov"), Py4SwissEngine("dubov")]
+    tournament_generator.config.forbidden_group_count_range = (1, 5)
+
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=5, timeout=1)
+
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
+
+
+@pytest.mark.seed(1435)
+def test_many_rounds(tournament_manager: TournamentManager, tournament_generator: RandomTournamentGenerator) -> None:
+    """Compare to chesspairing for tournaments with a lot of rounds in relation to the number of participants."""
+    engines = [ChesspairingEngine("dubov"), Py4SwissEngine("dubov")]
+    tournament_generator.config.round_range = (99, 99)
+    tournament_generator.config.player_range = (99, 99)
+
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=1, timeout=1)
+
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
+
+
+def test_rare_situations() -> None:
+    """Compare to chesspairing for rare situations that might not come up in regular testing."""
+    chesspairing = ChesspairingEngine("dubov")
+    py4swiss = Py4SwissEngine("dubov")
+
     input_file = DATA_DIRECTORY / "dubov_bye_for_high_tpn.trf"
-    output_file = tmp_path / "dubov_bye_for_high_tpn_pairings.txt"
 
-    Py4SwissDubovClient.generate_pairings(input_file, output_file)
+    pairings_1 = py4swiss(input_file, timeout=1)
+    pairings_2 = chesspairing(input_file, timeout=1)
+
+    assert pairings_1 == pairings_2 or (len(pairings_1) > 0 and len(pairings_2) == 0)
 
 
 def test_no_legal_pairing() -> None:

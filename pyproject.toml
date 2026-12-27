@@ -1,6 +1,6 @@
 [project]
 name = "py4swiss"
-version = "0.5.1"
+version = "0.6.0"
 requires-python = ">=3.11"
 description = "A package to pair swiss tournaments"
 readme = "README.md"
@@ -22,15 +22,19 @@ classifiers = [
 Homepage = "https://github.com/Moritz72/py4swiss"
 Repository = "https://github.com/Moritz72/py4swiss"
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pybind11>=2.6.0",
     "pytest>=7.2.0",
     "pytest-cov>=7.0.0",
     "ruff>=0.14.0",
     "setuptools>=61.0.0",
+    "swissbench==0.2.2",
     "ty>=1.0.0",
 ]
+
+[tool.uv.dependency-groups]
+dev = { requires-python = ">=3.15" }
 
 [project.scripts]
 py4swiss = "py4swiss.main:main"
@@ -90,6 +94,14 @@ max-statements = 60
     "S311",
     "S603",
 ]
+"src/py4swiss/main.py" = [
+    "T201",
+]
 
 [tool.ty]
 rules = { all = "error" }
+
+[tool.pytest.ini_options]
+markers = [
+    "seed(value): specify the random seed for a test",
+]

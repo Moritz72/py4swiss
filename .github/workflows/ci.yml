@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        python-version: ["3.15"]
 
     steps:
       - name: Checkout repository
@@ -83,19 +83,17 @@ jobs:
       - name: Verify bbpPairings
         run: bbpPairings.exe
 
-      - name: Download and build CPPDubovSystem
+      - name: Download and install chesspairing
         run: |
-          git clone https://github.com/MichaelVShapiro/CPPDubovSystem.git cppdubov-src
-          cd cppdubov-src
-          git checkout 5354bd600bde9d698ca47ad93de712e6720755ac
-          chmod +x build.sh
-          echo "y" | ./build.sh
-          cp CPPDubovSystem ../CPPDubovSystem
-          cd ..
-          chmod +x CPPDubovSystem
+          curl -fsSL -o chesspairing_v0.6.0_linux_amd64.tar https://github.com/gnutterts/chesspairing/releases/download/v0.6.0/chesspairing_v0.6.0_linux_amd64.tar.gz
+          echo "8cea01adf58ba87c6471ee5590af66e5e77dcaee2f72b1d0e176f98022f5d833  chesspairing_v0.6.0_linux_amd64.tar" | sha256sum -c
+          tar -xzf chesspairing_v0.6.0_linux_amd64.tar
+          cp chesspairing_v0.6.0_linux_amd64/chesspairing ./chesspairing
+          chmod +x chesspairing
+          echo "$PWD" >> "$GITHUB_PATH"
 
-      - name: Verify CPPDubovSystem
-        run: CPPDubovSystem
+      - name: Verify chesspairing
+        run: chesspairing
 
       - name: Run tests
         run: uv run --no-sync pytest --cov=py4swiss --cov-report=xml --cov-report=term

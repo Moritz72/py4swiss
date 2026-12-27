@@ -1,65 +1,85 @@
-import random
 from pathlib import Path
 
 import pytest
 import trfparse
-from trfparse import Color, ForbiddenGroup
+from swissbench.common.evaluation import Evaluation
+from swissbench.common.pairing import Pairings
+from swissbench.common.trf import Trf
+from swissbench.orchestration.testing import check_optimality
+from swissbench.orchestration.tournaments import RandomTournamentGenerator, TournamentManager
 
 from py4swiss.burstein import Engine as BursteinEngine
 from py4swiss.common import PairingError
 from py4swiss.common.tournament import has_required_values
-from tests.helpers.pairing_engine_clients import Py4SwissBursteinClient
-from tests.helpers.pairing_engine_comparers import RandomResultsComparer
+from tests.helpers.py4swiss_engine import Py4SwissEngine
 
 DATA_DIRECTORY = Path(__file__).parent / "data"
 
 
-def test_simple(tmp_path: Path) -> None:
+def evaluate(numbered_pairings: dict[str, Pairings[int] | None], *, trf: Trf) -> dict[str, Evaluation]:  # noqa: ARG001
+    """Return a dummy evaluation."""
+    return {engine: {} for engine in numbered_pairings}
+
+
+@pytest.mark.seed(8752)
+def test_simple(tournament_manager: TournamentManager) -> None:
     """Test for tournaments with simple conditions."""
-    comparer = RandomResultsComparer(Py4SwissBursteinClient, Py4SwissBursteinClient, tmp_path)
+    engines = [Py4SwissEngine("burstein")]
 
-    comparer("small_1", 7, 5321, initial_color=Color.WHITE, rounds=5)
-    comparer("small_2", 8, 7351, initial_color=Color.WHITE, rounds=5)
-    comparer("small_3", 9, 6712, initial_color=Color.WHITE, rounds=5)
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=5, timeout=1)
 
-    comparer("medium_1", 33, 1324, initial_color=Color.WHITE, rounds=7)
-    comparer("medium_2", 34, 6743, initial_color=Color.WHITE, rounds=7)
-    comparer("medium_3", 35, 6235, initial_color=Color.WHITE, rounds=7)
-
-    comparer("large_1", 78, 2352, initial_color=Color.WHITE, rounds=9)
-    comparer("large_2", 79, 7453, initial_color=Color.WHITE, rounds=9)
-    comparer("large_3", 80, 7754, initial_color=Color.WHITE, rounds=9)
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
 
 
-def test_forbidden_pairs(tmp_path: Path) -> None:
+@pytest.mark.seed(4892)
+def test_acceleration(tournament_manager: TournamentManager, tournament_generator: RandomTournamentGenerator) -> None:
+    """Test for tournaments with accelerated rounds."""
+    engines = [Py4SwissEngine("burstein")]
+    tournament_generator.config.acceleration_rate = 0.5
+
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=5, timeout=1)
+
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
+
+
+@pytest.mark.seed(6236)
+def test_forbidden_pairs(
+    tournament_manager: TournamentManager, tournament_generator: RandomTournamentGenerator
+) -> None:
     """Test for tournaments with forbidden pairs."""
-    comparer = RandomResultsComparer(Py4SwissBursteinClient, Py4SwissBursteinClient, tmp_path)
+    engines = [Py4SwissEngine("burstein")]
+    tournament_generator.config.forbidden_group_count_range = (1, 5)
 
-    numbers_list = ((1, 2), (1, 5), (2, 4), (6, 3))
-    forbidden_groups = [ForbiddenGroup(numbers=numbers) for numbers in numbers_list]
-    comparer("small", 9, 7523, initial_color=Color.WHITE, rounds=4, forbidden_groups=forbidden_groups)
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=5, timeout=1)
 
-    numbers_list = ((1, 5), (4, 20), (27, 10), (21, 13), (5, 6), (7, 4), (5, 18), (9, 5), (14, 6), (25, 2))
-    forbidden_groups = [ForbiddenGroup(numbers=numbers) for numbers in numbers_list]
-    comparer("medium", 27, 6734, initial_color=Color.WHITE, rounds=5, forbidden_groups=forbidden_groups)
-
-    random.seed(0)
-    numbers_list = tuple((random.randint(1, 81), random.randint(1, 81)) for _ in range(200))
-    forbidden_groups = [ForbiddenGroup(numbers=numbers) for numbers in numbers_list if len(set(numbers)) > 1]
-    comparer("large", 81, 7362, initial_color=Color.WHITE, rounds=10, forbidden_groups=forbidden_groups)
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
 
 
-def test_rare_situations(tmp_path: Path) -> None:
-    """Test rare situations that might not come up in regular testing."""
+@pytest.mark.seed(6457)
+def test_many_rounds(tournament_manager: TournamentManager, tournament_generator: RandomTournamentGenerator) -> None:
+    """Test for tournaments with a lot of rounds in relation to the number of participants."""
+    engines = [Py4SwissEngine("burstein")]
+    tournament_generator.config.round_range = (99, 99)
+    tournament_generator.config.player_range = (99, 99)
+
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=1, timeout=1)
+
+    assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
+
+
+def test_rare_situations() -> None:
+    """Test for rare situations that might not come up in regular testing."""
+    py4swiss = Py4SwissEngine("burstein")
+
     input_file = DATA_DIRECTORY / "burstein_late_entries.trf"
-    output_file = tmp_path / "burstein_late_entries_pairings.txt"
 
-    Py4SwissBursteinClient.generate_pairings(input_file, output_file)
+    py4swiss(input_file, timeout=1)
+
+    py4swiss = Py4SwissEngine("burstein")
 
     input_file = DATA_DIRECTORY / "burstein_late_entries_black.trf"
-    output_file = tmp_path / "burstein_late_entries_black_pairings.txt"
 
-    Py4SwissBursteinClient.generate_pairings(input_file, output_file)
+    py4swiss(input_file, timeout=1)
 
 
 def test_no_legal_pairing() -> None:

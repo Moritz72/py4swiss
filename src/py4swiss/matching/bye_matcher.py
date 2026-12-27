@@ -109,26 +109,11 @@ class ByeMatcher(Generic[P]):
     def get_bye(self) -> P:
         """Choose the player to receive the pairing allocated bye."""
         self._computer.compute_matching()
+        matching = self._computer.get_matching()
 
         # Check whether the round pairing can be completed.
-        if not all(i != j for i, j in enumerate(self._computer.get_matching())):
+        if not all(i != j for i, j in enumerate(matching)):
             error_message = "Round can not be paired."
             raise PairingError(error_message)
 
-        # Incentivize giving the pairing-allocated bye to the lowest ranked player possible. See the "Pairer" class for
-        # comparison.
-        for i in range(self._len - 1, -1, -1):
-            if not bool(self._weights[i]):
-                continue
-
-            self._computer.set_edge_weight(i, self._len, self._weights[i] + DynamicUint(1))
-            self._computer.compute_matching()
-            matching = self._computer.get_matching()
-
-            if matching[i] == self._len:
-                return self._index_dict_reverse[i]
-
-            self._computer.set_edge_weight(i, self._len, self._weights[i])
-
-        error_message = "Unreachable code reached"  # pragma: no cover
-        raise AssertionError(error_message)  # pragma: no cover
+        return self._players[matching[self._len]]
