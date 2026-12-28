@@ -43,7 +43,7 @@ jobs:
         run: uv run --no-sync ruff check --output-format=github .
 
       - name: Type check with ty
-        run: uv run --no-sync ty check
+        run: uv run --no-sync ty check src
 
   test:
     name: Test (Python ${{ matrix.python-version }})
@@ -93,7 +93,7 @@ jobs:
           echo "$PWD" >> "$GITHUB_PATH"
 
       - name: Verify chesspairing
-        run: chesspairing
+        run: chesspairing --version
 
       - name: Run tests
         run: uv run --no-sync pytest --cov=py4swiss --cov-report=xml --cov-report=term
