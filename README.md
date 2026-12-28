@@ -10,23 +10,23 @@
 
 *py4swiss* is a python package for pairing Swiss-system chess tournaments.
 
-The code is heavily inspired by [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)
-and also directly utitlizes the maximum weight matching algorithm implemented there.
+The code is heavily inspired by [bbpPairings][bbpPairings] and also directly
+utitlizes the maximum weight matching algorithm implemented there.
 
 Supports Windows, Linux (Ubuntu), and macOS.
 
+[bbpPairings]: https://github.com/BieremaBoyzProgramming/bbpPairings
+
 ## 📄 Tournament Report File
 
-For generation of pairings, an input file containing the entire history of the tournament up until this point is
-required.
-This file needs to be a
-[TRF26](https://handbook.fide.com/files/handbook/TRF26.pdf) or
-[TRF(x)](https://www.rrweb.org/javafo/aum/JaVaFo2_AUM.htm).
-
-When parsing, malformed lines (with an incomplete or invalid code) will be skipped by default.
-Use `--strict` to enable stricter parsing, if desired.
+For generation of pairings, an input file containing the entire history of the
+tournament up until this point is required.
+This file needs to be a [TRF26][TRF26] or [TRF(x)][TRF(x)].
 
 Note that unlike *javafo*, an initial color needs to be provided explicitly.
+
+[TRF26]: https://handbook.fide.com/files/handbook/TRF26.pdf
+[TRF(x)]: https://handbook.fide.com/files/handbook/TRF26.pdf
 
 ## 📦 Installation
 
@@ -36,7 +36,8 @@ You can install this package directly from PyPI using `pip` via
 pip install py4swiss
 ```
 
-If you prefer, you can also install the latest version from the source repository via
+If you prefer, you can also install the latest version from the source
+repository via
 
 ```bash
 git clone https://github.com/Moritz72/py4swiss.git
@@ -45,7 +46,9 @@ pip install .
 ```
 
 Pre-built binary files for each supported OS are also available in the
-[Releases section](https://github.com/Moritz72/py4swiss/releases).
+[Releases section][Releases].
+
+[Releases]: https://github.com/Moritz72/py4swiss/releases
 
 ## ⚙ Usage
 
@@ -61,7 +64,9 @@ Additional arguments can be specified for more precise control.
 |------------------|-----------------------------------------|----------------|
 | `-e, --engine`   | Pairing engine                          | `dutch`        |
 | `-p, --pairings` | Output file for pairings                | `pairings.txt` |
-| `-s, --strict`   | Enable strict parsing mode              | `False`        |
+
+A returned status code of `1` signifies an error in the pairing process
+whilst status code `2` signifies an error in the inputs.
 
 ## 🧩 Variants
 
@@ -69,40 +74,48 @@ Additional arguments can be specified for more precise control.
 
 Pairing engine: `dutch`
 
-This variant implements the [(Swiss) Dutch System](https://handbook.fide.com/chapter/C0403202602) (from 2026)
+This variant implements the [(Swiss) Dutch System][Dutch System] (from 2026)
 rules by FIDE.
 It was tested against and produces results identical to
-[bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings) v6.0.0.
+[bbpPairings][bbpPairings] v6.0.0.
+
+[Dutch System]: https://handbook.fide.com/chapter/C0403202602
 
 ### FIDE Dubov System
 
 Pairing engine: `dubov`
 
-This variant implements the [(Swiss) Dubov System](https://handbook.fide.com/chapter/C040401202602) (from 2026)
+This variant implements the [(Swiss) Dubov System][Dubov System] (from 2026)
 rules by FIDE.
-It was tested against and produces results identical to
-[CPPDubovSystem](https://github.com/MichaelVShapiro/CPPDubovSystem) in most cases.
-Note, however, that neither implementation is mature at this point in time.
+It was tested against and produces results that are at least as good as
+[chesspairing][chesspairing] v0.6.0.
+
+[Dubov System]: https://handbook.fide.com/chapter/C0403202602
+[chesspairing]: https://github.com/gnutterts/chesspairing
 
 ### FIDE Burstein System
 
 Pairing engine: `burstein`
 
-This variant implements the [(Swiss) Burstein System](https://handbook.fide.com/chapter/C040402202602) (from 2026)
-rules by FIDE.
+This variant implements the
+[(Swiss) Burstein System][Burstein System] (from 2026) rules by FIDE.
 Note, however, that this implementation is not mature at this point in time.
+
+[Burstein System]: https://handbook.fide.com/chapter/C040402202602
 
 ## 🧪 Tests
 
-In order to run some tests, `bbpPairings.exe` as well as `CPPDubovSystem` need to be in the environment.
-You can download `bbpPairings.exe` directly from
+In order to run some tests, `bbpPairings` as well as `chesspairing` need to be
+in the environment.
+You can download `bbpPairings` directly from
 [here](https://github.com/BieremaBoyzProgramming/bbpPairings/releases/tag/v6.0.0)
-while `CPPDubovSystem` needs to be built from [source](https://github.com/MichaelVShapiro/CPPDubovSystem).
+and `chesspairing` from
+[here](https://github.com/gnutterts/chesspairing/releases/tag/v0.6.0).
 
 After that you can run the tests using `pytest`.
 
 ## 📜 License
 
 This project is licensed under the [MIT License](LICENSE).
-The contents of `/cpp`, however, were copied from [bbpPairings](https://github.com/BieremaBoyzProgramming/bbpPairings)
+The contents of `/cpp`, however, were copied from [bbpPairings][bbpPairings]
 and are thus licensed under the [Apache License 2.0](licenses/Apache-2.0.txt).

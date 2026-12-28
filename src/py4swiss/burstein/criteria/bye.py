@@ -45,3 +45,24 @@ class B4:
         weight <<= self.shift
         weight |= self._games_dict[len(player.opponents)]
         return weight
+
+
+class B5:
+    """
+    Implementation of fifth bye criterion.
+
+    FIDE handbook: "3.1 Pairing-Allocated-Bye Assignment | 3.1.5"
+    The pairing-allocated-bye is assigned to the player who has the largest TPN (see Article 1.2).
+    """
+
+    def __init__(self, players: list[Player]) -> None:
+        """Initialize the instance."""
+        _sorted_players = sorted(players, key=lambda player: player.number)
+        self.shift = len(players).bit_length()
+        self._players_dict = {player.number: rank for rank, player in enumerate(_sorted_players)}
+
+    def add_weight(self, player: Player, weight: DynamicUint) -> DynamicUint:
+        """Return a weight depending on the starting number of the given player."""
+        weight <<= self.shift
+        weight |= self._players_dict[player.number]
+        return weight

@@ -93,7 +93,7 @@ def _get_floats(player: TrfPlayer, points_list_dict: dict[int, list[int]]) -> tu
     player_point_list = points_list_dict[player.number]
 
     for i, round_result in enumerate(player.rounds):
-        if round_result.result not in PLAYED_RESULTS:
+        if round_result.opponent == 0:
             current_upfloat = False
             continue
 
@@ -145,7 +145,7 @@ def get_players(trf: Tournament) -> Iterator[Player]:
     max_t = 2 + trf.rounds // 5
 
     round_number = min(len(player.rounds) for player in trf.players)
-    players = get_pairable_players(trf, round_number)
+    players = get_pairable_players(trf, round_number + 1)
 
     for i, player in enumerate(players):
         number = i + 1 if trf.use_ranking_id else player.number

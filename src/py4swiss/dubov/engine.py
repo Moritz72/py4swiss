@@ -68,7 +68,7 @@ class Engine(PairingEngine):
         players.sort(reverse=True)
 
         absolute_criteria = (absolute.C1(), absolute.C3())
-        bye_criteria = (bye.B3(players), bye.B4(players))
+        bye_criteria = (bye.B3(players), bye.B4(players), bye.B5(players))
         color_critera = (color.E1(trf.initial_color), color.E2(), color.E3(), color.E4(), color.E5())
         pairing_checker = PairingChecker(absolute_criteria, trf.forbidden_groups, round_number)
 

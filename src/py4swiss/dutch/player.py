@@ -118,6 +118,9 @@ def _get_floats(
     player_point_list = points_list_dict[player.number]
     round_result = player.rounds[round_number]
 
+    if round_result.result == Result.PAIRING_ALLOCATED_BYE:
+        return Float.DOWN
+
     if round_result.result not in PLAYED_RESULTS:
         points = get_round_points(tournament, round_result)
         white_loss = RoundResult(opponent=0, color=Color.WHITE, result=Result.LOSS)
@@ -146,7 +149,7 @@ def get_players(trf: Tournament) -> Iterator[Player]:
     max_points = win_points * round_number
 
     points_list_dict = {player.number: list(iter_player_points(trf, player)) for player in trf.players}
-    players = get_pairable_players(trf, round_number)
+    players = get_pairable_players(trf, round_number + 1)
 
     for i, player in enumerate(players):
         number = i + 1 if trf.use_ranking_id else player.number

@@ -1,16 +1,22 @@
 import argparse
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from trfparse import TrfError, load, validate
 
 from py4swiss.burstein import Engine as BursteinEngine
+from py4swiss.common import PairingError
 from py4swiss.common.tournament import has_required_values
 from py4swiss.dubov import Engine as DubovEngine
 from py4swiss.dutch import Engine as DutchEngine
 
 if TYPE_CHECKING:
     from py4swiss.common import PairingEngine
+
+OK = 0
+PAIRING_ERROR = 1
+INPUT_ERROR = 2
 
 
 def parse_args() -> argparse.Namespace:
@@ -47,7 +53,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
+def main() -> int:
     """Generate pairings according to the provided specifications."""
     args = parse_args()
 
@@ -61,14 +67,26 @@ def main() -> None:
             engine = DutchEngine
         case _:
             error_message = f"Invalid pairing engine '{args.engine}'"
-            raise ValueError(error_message)
+            print(error_message, file=sys.stderr)
+            return INPUT_ERROR
 
-    trf = load(args.trf)
-    validate(trf)
+    try:
+        trf = load(args.trf)
+        validate(trf)
+    except TrfError as e:
+        print(str(e), file=sys.stderr)
+        return INPUT_ERROR
 
     if not has_required_values(trf):
         error_message = "Missing round number or initial color"
-        raise TrfError(error_message)
+        print(error_message, file=sys.stderr)
+        return INPUT_ERROR
 
-    pairings = engine.generate_pairings(trf)
+    try:
+        pairings = engine.generate_pairings(trf)
+    except PairingError as e:
+        print(str(e), file=sys.stderr)
+        return PAIRING_ERROR
+
     engine.write_pairings_to_file(pairings, args.pairings)
+    return OK
