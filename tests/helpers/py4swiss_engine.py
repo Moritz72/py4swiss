@@ -22,10 +22,9 @@ class Py4SwissEngine(EngineWrapper):
         with tempfile.TemporaryDirectory() as tmp:
             pairings_file = Path(tmp) / "pairings.txt"
 
-            try:
-                sys.argv = ["py4swiss", "-e", self._method, "-t", str(trf_file), "-p", str(pairings_file)]
-                main()
-            except PairingError:
-                return []
+            sys.argv = ["py4swiss", "-e", self._method, "-t", str(trf_file), "-p", str(pairings_file)]
+            status_code = main()
 
+            if status_code != 0:
+                return []
             return PairingNumbers.from_file(pairings_file)
