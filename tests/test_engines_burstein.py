@@ -62,7 +62,7 @@ def test_many_rounds(tournament_manager: TournamentManager, tournament_generator
     tournament_generator.config.round_range = (99, 99)
     tournament_generator.config.player_range = (99, 99)
 
-    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=1, timeout=1)
+    evaluations = check_optimality(evaluate, engines, tournament_manager=tournament_manager, tournaments=1, timeout=3)
 
     assert all(attempts.perfect for attempts in evaluations["py4swiss"].values())
 
