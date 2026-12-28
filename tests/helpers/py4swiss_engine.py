@@ -6,7 +6,6 @@ import typing_extensions
 from swissbench.common.pairing import PairingNumbers
 from swissbench.orchestration.engines import EngineWrapper
 
-from py4swiss.common import PairingError
 from py4swiss.main import main
 
 
