@@ -29,12 +29,14 @@ dev = [
     "pytest-cov>=7.0.0",
     "ruff>=0.14.0",
     "setuptools>=61.0.0",
-    "swissbench==0.2.2",
     "ty>=1.0.0",
+]
+tests = [
+    "swissbench==0.2.2",
 ]
 
 [tool.uv.dependency-groups]
-dev = { requires-python = ">=3.15" }
+tests = { requires-python = ">=3.15" }
 
 [project.scripts]
 py4swiss = "py4swiss.main:main"

@@ -34,7 +34,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: uv sync --locked --all-extras
+        run: uv sync
 
       - name: Format check with Ruff
         run: uv run --no-sync ruff format --check --output-format=github .
@@ -69,7 +69,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: uv sync --locked --all-extras
+        run: uv sync --locked --all-groups
 
       - name: Download and install bbpPairings
         run: |

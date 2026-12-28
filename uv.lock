@@ -179,17 +179,19 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "pybind11", marker = "python_full_version >= '3.15'" },
-    { name = "pytest", marker = "python_full_version >= '3.15'" },
-    { name = "pytest-cov", marker = "python_full_version >= '3.15'" },
-    { name = "ruff", marker = "python_full_version >= '3.15'" },
-    { name = "setuptools", marker = "python_full_version >= '3.15'" },
+    { name = "pybind11" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "ruff" },
+    { name = "setuptools" },
+    { name = "ty" },
+]
+tests = [
     { name = "swissbench", marker = "python_full_version >= '3.15'" },
-    { name = "ty", marker = "python_full_version >= '3.15'" },
 ]
 
 [package.group-requires-python]
-dev = ">=3.15"
+tests = ">=3.15"
 
 [package.metadata]
 requires-dist = [
@@ -199,14 +201,14 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pybind11", marker = "python_full_version >= '3.15'", specifier = ">=2.6.0" },
-    { name = "pytest", marker = "python_full_version >= '3.15'", specifier = ">=7.2.0" },
-    { name = "pytest-cov", marker = "python_full_version >= '3.15'", specifier = ">=7.0.0" },
-    { name = "ruff", marker = "python_full_version >= '3.15'", specifier = ">=0.14.0" },
-    { name = "setuptools", marker = "python_full_version >= '3.15'", specifier = ">=61.0.0" },
-    { name = "swissbench", marker = "python_full_version >= '3.15'", specifier = "==0.2.2" },
-    { name = "ty", marker = "python_full_version >= '3.15'", specifier = ">=1.0.0" },
+    { name = "pybind11", specifier = ">=2.6.0" },
+    { name = "pytest", specifier = ">=7.2.0" },
+    { name = "pytest-cov", specifier = ">=7.0.0" },
+    { name = "ruff", specifier = ">=0.14.0" },
+    { name = "setuptools", specifier = ">=61.0.0" },
+    { name = "ty", specifier = ">=1.0.0" },
 ]
+tests = [{ name = "swissbench", marker = "python_full_version >= '3.15'", specifier = "==0.2.2" }]
 
 [[package]]
 name = "pybind11"
