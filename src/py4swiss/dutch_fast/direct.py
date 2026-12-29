@@ -21,13 +21,12 @@ Whenever this can not be shown, None is returned and the bracket has to be paire
 """
 
 from py4swiss.common import Float
-from py4swiss.common.color_preference import ColorPreferenceSide, ColorPreferenceStrength
+from py4swiss.common.color_preference import ColorPreferenceStrength
 from py4swiss.dutch.player import Player
 from py4swiss.dutch.state import BracketPlayers, State
 from py4swiss.dutch_fast.completion import CompletionWitness
-from py4swiss.dutch_fast.lookahead import Lookahead
-
-WHITE, BLACK = ColorPreferenceSide.WHITE, ColorPreferenceSide.BLACK
+from py4swiss.dutch_fast.conflicts import Conflicts
+from py4swiss.dutch_fast.search import BLACK, WHITE, TranspositionSearch
 
 
 class _UndecidedError(Exception):
@@ -47,6 +46,7 @@ class DirectBracket:
         self._next_group = players.lower_list
         self._unpaired = unpaired  # all players without a partner so far, sorted by rank
         self._witness = witness
+        self._bracket_set = set(players.mdp_list + players.resident_list)
 
         bracket = self._mdps + self._residents
         self._size = len(bracket)
@@ -55,7 +55,7 @@ class DirectBracket:
         counts = {side: sum(p.color_preference.side == side for p in bracket) for side in (WHITE, BLACK)}
         # Both counts are lower bounds over all pairings of the bracket. A pairing reaching them can not be improved on.
         majority = max((WHITE, BLACK), key=lambda side: counts[side])
-        self._conflicts = max(0, counts[majority] - (self._size - self._size // 2))
+        conflicts = max(0, counts[majority] - (self._size - self._size // 2))
         # C.13: each mild preference of the majority colour can absorb one of these.
         mild = sum(
             p.color_preference.side == majority and p.color_preference.strength < ColorPreferenceStrength.STRONG
@@ -68,22 +68,11 @@ class DirectBracket:
         )
         if not any(p.top_scorer for p in bracket):
             absolute = 0
-        self._strong_conflicts = max(0, self._conflicts - mild - absolute // 2)
-        # Only limits the running time: giving up leads to matching, never to a different pairing.
-        self._budget = 20 * self._size + 1000
-
+        self._bounds = Conflicts(conflicts, max(0, conflicts - mild - absolute // 2))
         # C.9: if the downfloater is the bye assignee, they should have played as many games as possible.
         self._games = None
         if state.is_bye_only_downfloat and not players.lower_list:
             self._games = max((len(p.opponents) for p in unpaired if p in witness.bye_eligible), default=None)
-
-    def _conflict(self, a: Player, b: Player) -> tuple[int, int]:
-        """Return the contribution of a pair to C.12 and C.13."""
-        side = a.color_preference.side
-        if side != b.color_preference.side or side == ColorPreferenceSide.NONE:
-            return 0, 0
-        weakest = min(a.color_preference.strength, b.color_preference.strength)
-        return 1, int(ColorPreferenceStrength.STRONG <= weakest < ColorPreferenceStrength.ABSOLUTE)
 
     def _is_clean(self, higher: Player, lower: Player) -> bool:
         """Check C.10, C.11, C.15 and C.17 for a pair, and whether it may be paired at all."""
@@ -152,38 +141,57 @@ class DirectBracket:
             sum(p.color_preference.side == side for p in players) - unpaired <= conflicts for side in (WHITE, BLACK)
         )
 
+    def _pair_moved_down_players(self) -> tuple[list[tuple[Player, Player]], list[Player], Conflicts] | None:
+        """
+        Give the moved-down players the best possible residents, one after the other.
+
+        A resident is only skipped if no pairing with them reaches all bounds, so the first one left is the pairer's
+        choice, if the rest succeeds. Return the pairs, the remaining residents and the remaining conflict budget.
+        """
+        pairs: list[tuple[Player, Player]] = []
+        budget = self._bounds
+        remainder = list(self._residents)
+
+        for index, mdp in enumerate(self._mdps):
+            for i, resident in enumerate(remainder):
+                conflicts = Conflicts.of_pair(mdp, resident)
+                others = self._mdps[index + 1 :] + remainder[:i] + remainder[i + 1 :]
+                if (
+                    conflicts.fits(budget)
+                    and self._is_clean(mdp, resident)
+                    and self._can_reach(others, budget.total - conflicts.total)
+                ):
+                    pairs.append((mdp, remainder.pop(i)))
+                    budget = budget.minus(conflicts)
+                    break
+            else:
+                return None
+
+        return pairs, remainder, budget
+
     def pair(self) -> list[tuple[Player, Player]] | None:
         """Return the pairs of the bracket, the higher ranked player first, or None if it can not be done directly."""
         # The bounds assume that every moved-down player is paired with a resident.
         if len(self._mdps) > len(self._residents):
             return None
-        self._bracket_set = set(self._mdps + self._residents)
 
-        pairs: list[tuple[Player, Player]] = []
-        conflicts, strong = self._conflicts, self._strong_conflicts
-        remainder = list(self._residents)
-
-        # The moved-down players take the best possible residents, one after the other. A resident is only skipped if no
-        # pairing with them reaches all bounds, so the first one left is the pairer's choice, if the rest succeeds.
-        for index, mdp in enumerate(self._mdps):
-            for i, resident in enumerate(remainder):
-                c, s = self._conflict(mdp, resident)
-                if (
-                    c <= conflicts
-                    and s <= strong
-                    and self._is_clean(mdp, resident)
-                    and self._can_reach(self._mdps[index + 1 :] + remainder[:i] + remainder[i + 1 :], conflicts - c)
-                ):
-                    pairs.append((mdp, remainder.pop(i)))
-                    conflicts, strong = conflicts - c, strong - s
-                    break
-            else:
-                return None
+        moved_down = self._pair_moved_down_players()
+        if moved_down is None:
+            return None
+        pairs, remainder, budget = moved_down
 
         # Giving up here, instead of revising a moved-down player's partner, is necessary: the pairer would prefer an
         # exchange under the earlier partner over no exchange under a later one.
+        search = TranspositionSearch(
+            remainder,
+            budget,
+            is_clean=self._is_clean,
+            may_float=self._may_float,
+            can_float=self._can_float,
+            max_steps=20 * self._size + 1000,
+        )
         try:
-            homogeneous = self._pair_homogeneous(remainder, conflicts, strong)
+            homogeneous = search.run()
         except _UndecidedError:
             return None
         if homogeneous is None:
@@ -196,110 +204,3 @@ class DirectBracket:
             return None
 
         return pairs + homogeneous
-
-    def _pair_homogeneous(
-        self, players: list[Player], conflicts: int, strong: int
-    ) -> list[tuple[Player, Player]] | None:
-        """Search S2 for the first transposition that reaches all bounds (depth-first, without recursion)."""
-        # Depth-first search in the order of the pairer's preference, so the first success is its choice among all
-        # pairings without exchange. Every cut below only removes branches which can not contain a success.
-        half = len(players) // 2
-        s1, s2 = players[:half], players[half:]
-        odd = len(s2) > len(s1)
-
-        # Colour preferences left in S1 and S2, to cut off branches that must exceed one of the conflict budgets.
-        left_1, mild_1, left_2, mild_2 = (dict.fromkeys(ColorPreferenceSide, 0) for _ in range(4))
-        for group, left, mild in ((s1, left_1, mild_1), (s2, left_2, mild_2)):
-            for p in group:
-                left[p.color_preference.side] += 1
-                mild[p.color_preference.side] += p.color_preference.strength < ColorPreferenceStrength.STRONG
-        free = len(s2)
-        topscorers = any(p.top_scorer for p in players)
-
-        def count(a: Player, b: Player, change: int) -> None:
-            for player, left, mild in ((a, left_1, mild_1), (b, left_2, mild_2)):
-                side = player.color_preference.side
-                left[side] += change
-                mild[side] += change * (player.color_preference.strength < ColorPreferenceStrength.STRONG)
-
-        def is_hopeless(conflicts: int, strong: int) -> bool:
-            """Check whether the players left must exceed one of the budgets."""
-            # Players of S1 who exceed the players of S2 with a compatible colour must be denied their preference.
-            forced_total = strong_total = 0
-            for side in (WHITE, BLACK):
-                forced = max(0, left_1[side] - (free - left_2[side]))
-                forced_total += forced
-                # Pairs of two absolute preferences would not count, but these only occur between topscorers.
-                if not topscorers:
-                    strong_total += max(0, forced - mild_1[side] - mild_2[side])
-            return forced_total > conflicts or strong_total > strong
-
-        used = [False] * len(s2)
-        first_free = 0
-        chosen: list[int] = []
-        start = 0
-
-        def is_edge(i: int, j: int, conflicts_left: bool, strong_left: bool) -> bool:
-            if i == half:  # the downfloater
-                return self._may_float(s2[j])
-            c, s = self._conflict(s1[i], s2[j])
-            return (c == 0 or conflicts_left) and (s == 0 or strong_left) and self._is_clean(s1[i], s2[j])
-
-        # Each S1 player needs a partner of their own, and a downfloater must be eligible to float.
-        lookahead = Lookahead(half + odd, len(s2), is_edge)
-        if not all(lookahead.augment(i, used, conflicts > 0, strong > 0) for i in range(half + odd)):
-            return None
-
-        while True:
-            depth = len(chosen)
-            if depth == half:
-                if not odd or self._can_float(s2[used.index(False)]):
-                    return [(a, s2[j]) for a, j in zip(s1, chosen, strict=True)]
-                found = False
-            else:
-                a = s1[depth]
-                found = False
-                for j in range(max(start, first_free), len(s2)):
-                    if used[j]:
-                        continue
-                    b = s2[j]
-                    c, s = self._conflict(a, b)
-                    if c > conflicts or s > strong or not self._is_clean(a, b):
-                        continue
-                    self._budget -= 1
-                    count(a, b, -1)
-                    free -= 1
-                    if is_hopeless(conflicts - c, strong - s):
-                        count(a, b, 1)
-                        free += 1
-                        continue
-                    used[j] = True
-                    if not lookahead.choose(depth, j, used, conflicts > c, strong > s, depth + 1):
-                        used[j] = False
-                        count(a, b, 1)
-                        free += 1
-                        continue
-                    chosen.append(j)
-                    conflicts, strong = conflicts - c, strong - s
-                    while first_free < len(s2) and used[first_free]:
-                        first_free += 1
-                    start = 0
-                    found = True
-                    break
-
-            if found:
-                continue
-
-            # Backtrack.
-            self._budget -= 1
-            if not chosen or self._budget < 0:
-                return None
-            j = chosen.pop()
-            a, b = s1[len(chosen)], s2[j]
-            used[j] = False
-            first_free = min(first_free, j)
-            c, s = self._conflict(a, b)
-            conflicts, strong = conflicts + c, strong + s
-            count(a, b, 1)
-            free += 1
-            start = j + 1

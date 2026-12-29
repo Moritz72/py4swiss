@@ -11,6 +11,7 @@ Each bracket is paired by the first of these which is able to guarantee the corr
 """
 
 from collections import Counter
+from typing import ClassVar
 
 import typing_extensions
 
@@ -32,11 +33,18 @@ class Engine(DutchEngine):
     """Pairing engine for the Dutch system, optimized for large tournaments."""
 
     # Switches for testing. They only affect the running time, never the pairings.
-    use_direct: bool = True
-    max_reduced_share: float = 0.9
+    use_direct: ClassVar[bool] = True
+    max_reduced_share: ClassVar[float] = 0.9
 
     # How often each way of pairing a bracket was used in the last round pairing.
-    statistics: Counter[str] = Counter()
+    statistics: ClassVar[Counter[str]] = Counter()
+
+    @staticmethod
+    def _next_group_may_get_bye(state: State, current: BracketPlayers) -> bool:
+        """Check whether there is a next score group and it is low enough to contain the bye assignee."""
+        if not current.lower_list or state.bye_score is None:
+            return False
+        return current.lower_list[0].points_with_acceleration <= state.bye_score
 
     @classmethod
     def _get_bye_state(
@@ -71,9 +79,8 @@ class Engine(DutchEngine):
         """Try to construct the bracket pairing."""
         # If the next score group may receive the bye, the flag for C.9 can only be derived without matching if there
         # is nobody below that group.
-        if current.lower_list and current.other_list and state.bye_score is not None:
-            if current.lower_list[0].points_with_acceleration <= state.bye_score:
-                return None
+        if current.other_list and cls._next_group_may_get_bye(state, current):
+            return None
         # For the last group, DirectBracket handles C.9 itself.
         if state.is_bye_only_downfloat and current.lower_list:
             # C.9 is the same for all candidates, if all possible bye assignees have played equally many games.
@@ -82,14 +89,14 @@ class Engine(DutchEngine):
                 return None
         return DirectBracket(state, current, unpaired, witness).pair()
 
-    @staticmethod
-    def _update_is_bye_only_downfloat(state: State, current: BracketPlayers) -> None:
+    @classmethod
+    def _update_is_bye_only_downfloat(cls, state: State, current: BracketPlayers) -> None:
         """Do what Pairer.update_is_bye_only_downfloat does after a directly constructed bracket."""
         if state.is_bye_only_downfloat:
             state.is_bye_only_downfloat = False
-        elif current.lower_list and state.bye_score is not None:
+        else:
             # If the next score group may receive the bye, nobody is below it, so nobody can have been paired there.
-            state.is_bye_only_downfloat = current.lower_list[0].points_with_acceleration <= state.bye_score
+            state.is_bye_only_downfloat = cls._next_group_may_get_bye(state, current)
 
     @classmethod
     def _pair_reduced(
@@ -104,18 +111,15 @@ class Engine(DutchEngine):
     ) -> tuple[list[tuple[Player, Player]], Pairer] | None:
         """Try to pair the bracket with a matching which leaves out the players below the next score group."""
         # The conditions make sure that C.9 and the bye do not depend on anyone left out.
-        if not current.other_list or state.is_bye_only_downfloat:
-            return None
-        if state.bye_score is not None and current.lower_list[0].points_with_acceleration <= state.bye_score:
+        if not current.other_list or state.is_bye_only_downfloat or cls._next_group_may_get_bye(state, current):
             return None
 
         players = current.mdp_list + current.resident_list + current.lower_list
         if len(players) > cls.max_reduced_share * len(unpaired):
             return None
 
-        matcher = OpenMatcher(
-            players, checker, quality_criteria[1:], color_criteria, 3 * state.bracket_bits
-        )  # without C.5, which is taken care of by the completion check
+        # C.5 is left out, as it is taken care of by the completion check.
+        matcher = OpenMatcher(players, checker, quality_criteria[1:], color_criteria, 3 * state.bracket_bits)
         reduced = BracketPlayers(current.mdp_list, current.resident_list, current.lower_list, [])
         pairer = OpenPairer(matcher, state, reduced)
         pairs = cls._get_bracket_pairs(pairer)

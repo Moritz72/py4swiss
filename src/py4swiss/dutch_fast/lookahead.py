@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 
+from py4swiss.dutch_fast.conflicts import Conflicts
+
 
 class Lookahead:
     """
@@ -10,18 +12,18 @@ class Lookahead:
     If there is no such matching, the search can not succeed, so this never changes its result.
     """
 
-    def __init__(self, rows: int, columns: int, is_edge: Callable[[int, int, bool, bool], bool]) -> None:
-        """Set up an empty matching. The edge test also receives whether conflicts are still within the budgets."""
+    def __init__(self, rows: int, columns: int, is_edge: Callable[[int, int, Conflicts], bool]) -> None:
+        """Set up an empty matching. The edge test also receives the remaining conflict budget."""
         self._is_edge = is_edge
         self._columns = columns
         self.row_match = [-1] * rows
         self.column_match = [-1] * columns
 
-    def augment(self, source: int, used: list[bool], conflicts: bool, strong: bool) -> bool:
+    def augment(self, source: int, used: list[bool], budget: Conflicts) -> bool:
         """Find an augmenting path from the given unmatched row, by breadth-first search."""
         # A free column next to the source is the common case and needs no search.
         for j in range(self._columns):
-            if self.column_match[j] == -1 and not used[j] and self._is_edge(source, j, conflicts, strong):
+            if self.column_match[j] == -1 and not used[j] and self._is_edge(source, j, budget):
                 self.row_match[source], self.column_match[j] = j, source
                 return True
 
@@ -32,15 +34,12 @@ class Lookahead:
         for row in queue:
             unvisited = []
             for j in remaining:
-                if not self._is_edge(row, j, conflicts, strong):
+                if not self._is_edge(row, j, budget):
                     unvisited.append(j)
                     continue
                 parent[j] = row
                 if self.column_match[j] == -1:
-                    while j != -1:
-                        row = parent[j]
-                        self.column_match[j] = row
-                        self.row_match[row], j = j, self.row_match[row]
+                    self._flip_path(j, parent)
                     return True
                 queue.append(self.column_match[j])
             remaining = unvisited
@@ -48,7 +47,15 @@ class Lookahead:
         # By Hall's theorem, the rows reached here have too few columns between them, so no complete matching exists.
         return False
 
-    def choose(self, row: int, column: int, used: list[bool], conflicts: bool, strong: bool, first: int) -> bool:
+    def _flip_path(self, column: int, parent: list[int]) -> None:
+        """Swap matched and unmatched edges along the augmenting path ending in the column."""
+        while column != -1:
+            row = parent[column]
+            previous: int = self.row_match[row]
+            self.column_match[column], self.row_match[row] = row, column
+            column = previous
+
+    def choose(self, row: int, column: int, used: list[bool], budget: Conflicts, first: int) -> bool:
         """
         Fix the pair and repair the matching of all rows from the given first one on.
 
@@ -68,11 +75,11 @@ class Lookahead:
             j = self.row_match[i]
             if j == -1:
                 broken.append(i)
-            elif not (conflicts and strong) and not self._is_edge(i, j, conflicts, strong):
+            elif 0 in budget and not self._is_edge(i, j, budget):
                 self.row_match[i] = self.column_match[j] = -1
                 broken.append(i)
 
-        if all(self.augment(i, used, conflicts, strong) for i in broken):
+        if all(self.augment(i, used, budget) for i in broken):
             return True
         self.row_match, self.column_match = saved
         return False

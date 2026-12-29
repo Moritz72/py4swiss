@@ -1,4 +1,5 @@
 """Matching of a bracket without the players far below, see Engine."""
+
 import contextlib
 from collections.abc import Sequence
 
