@@ -10,6 +10,7 @@ from py4swiss.common import PairingError
 from py4swiss.common.tournament import has_required_values
 from py4swiss.dubov import Engine as DubovEngine
 from py4swiss.dutch import Engine as DutchEngine
+from py4swiss.dutch_fast import Engine as DutchFastEngine
 
 if TYPE_CHECKING:
     from py4swiss.common import PairingEngine
@@ -50,6 +51,13 @@ def parse_args() -> argparse.Namespace:
         help="path to the output file containing the round pairing (default: pairings.txt)",
     )
 
+    parser.add_argument(
+        "-f",
+        "--fast",
+        action="store_true",
+        help="use various performance optimizations (experimental)",
+    )
+
     return parser.parse_args()
 
 
@@ -64,7 +72,7 @@ def main() -> int:
         case "dubov":
             engine = DubovEngine
         case "dutch":
-            engine = DutchEngine
+            engine = DutchFastEngine if args.fast else DutchEngine
         case _:
             error_message = f"Invalid pairing engine '{args.engine}'"
             print(error_message, file=sys.stderr)
