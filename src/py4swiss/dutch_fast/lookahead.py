@@ -55,29 +55,32 @@ class Lookahead:
             self.column_match[column], self.row_match[row] = row, column
             column = previous
 
-    def choose(self, row: int, column: int, used: list[bool], budget: Conflicts, first: int) -> bool:
+    def choose(
+        self, row: int, column: int, used: list[bool], budget: Conflicts, previous_budget: Conflicts, first: int
+    ) -> bool:
         """
         Fix the pair and repair the matching of all rows from the given first one on.
 
         The column has to be marked as used already. If the matching can not be repaired, nothing is changed.
         """
         saved = self.row_match.copy(), self.column_match.copy()
-        other, previous = self.column_match[column], self.row_match[row]
-        if previous != -1:
-            self.column_match[previous] = -1
+        other, freed = self.column_match[column], self.row_match[row]
+        if freed != -1:
+            self.column_match[freed] = -1
         if other != -1:
             self.row_match[other] = -1
         self.row_match[row], self.column_match[column] = column, row
 
-        # A spent budget may have made edges of the matching invalid.
-        broken = []
-        for i in range(first, len(self.row_match)):
-            j = self.row_match[i]
-            if j == -1:
-                broken.append(i)
-            elif 0 in budget and not self._is_edge(i, j, budget):
-                self.row_match[i] = self.column_match[j] = -1
-                broken.append(i)
+        # The matching was complete, so only the row which had the column can have lost its partner.
+        broken = [other] if other not in (-1, row) else []
+
+        # Edges only become invalid when a budget drops to zero. Before that, they were all checked against it.
+        if any(new == 0 < old for new, old in zip(budget, previous_budget, strict=True)):
+            for i in range(first, len(self.row_match)):
+                j = self.row_match[i]
+                if j != -1 and not self._is_edge(i, j, budget):
+                    self.row_match[i] = self.column_match[j] = -1
+                    broken.append(i)
 
         if all(self.augment(i, used, budget) for i in broken):
             return True

@@ -13,12 +13,14 @@ A candidate is only accepted if it provably is what the matching based procedure
      - C.5 and completion: the players left over are shown to be pairable.
      - C.9: the bye assignee has as few unplayed games as possible.
 2. It comes first in the order the pairer uses among equally good pairings: the best partner for each moved-down player
-   in turn, then no exchange between S1 and S2, then the best S2 partner for each S1 player in turn. A moved-down
-   player's partner is therefore never revised, since an exchange under an earlier choice would take precedence over a
-   later one.
+   in turn, then as few exchanges between S1 and S2 as possible, then the best S2 partner for each S1 player in turn.
+   A moved-down player's partner is therefore never revised, since an exchange under an earlier choice would take
+   precedence over a later one.
 
 Whenever this can not be shown, None is returned and the bracket has to be paired by matching.
 """
+
+from itertools import islice
 
 from py4swiss.common import Float
 from py4swiss.common.color_preference import ColorPreferenceStrength
@@ -26,7 +28,13 @@ from py4swiss.dutch.player import Player
 from py4swiss.dutch.state import BracketPlayers, State
 from py4swiss.dutch_fast.completion import CompletionWitness
 from py4swiss.dutch_fast.conflicts import Conflicts
+from py4swiss.dutch_fast.exchanges import single_exchanges
 from py4swiss.dutch_fast.search import BLACK, WHITE, TranspositionSearch
+from py4swiss.dynamicuint import DynamicUint
+from py4swiss.matching_computer import ComputerDutchOptimality
+
+# Only limits the running time: after this many exchanges, the bracket is left to matching.
+MAX_EXCHANGES = 500
 
 
 class _UndecidedError(Exception):
@@ -169,33 +177,120 @@ class DirectBracket:
 
         return pairs, remainder, budget
 
+    def _search_transpositions(
+        self, players: list[Player], budget: Conflicts
+    ) -> tuple[list[tuple[Player, Player]] | None, bool]:
+        """
+        Search the transpositions of one composition of S1 and S2, without the lookahead at first.
+
+        Return the pairs of the first success and whether the result is certain. No pairs with certainty means that this
+        composition has no success. Most brackets hardly run into dead ends, so the lookahead costs far more than it
+        saves there. It only cuts off branches without a success, so both attempts find the same pairs.
+        """
+        for use_lookahead, max_steps in ((False, len(players) // 2 + 200), (True, 500 * self._size + 1000)):
+            search = TranspositionSearch(
+                players,
+                budget,
+                is_clean=self._is_clean,
+                may_float=self._may_float,
+                can_float=self._can_float,
+                max_steps=max_steps,
+                use_lookahead=use_lookahead,
+            )
+            pairs = search.run()
+            if pairs is not None or not search.ran_out_of_steps:
+                return pairs, True
+        return None, False
+
+    def _search(self, remainder: list[Player], budget: Conflicts) -> list[tuple[Player, Player]] | None:
+        """
+        Search for the pairs of the remainder, first without an exchange, then with single ones in order of preference.
+
+        A later composition of S1 and S2 is only tried after all earlier ones certainly have no success. Exchanges of
+        more than one player are left to matching.
+        """
+        pairs, certain = self._search_transpositions(remainder, budget)
+        if pairs is not None or not certain:
+            return pairs
+
+        for exchange in islice(single_exchanges(remainder), MAX_EXCHANGES):
+            pairs, certain = self._search_transpositions(exchange, budget)
+            if pairs is not None or not certain:
+                return pairs
+
+        return None
+
+    def _cannot_be_paired(self, players: list[Player], budget: Conflicts) -> bool:
+        """Prove that no pairing of the players, with any S1 and S2, stays within the budget."""
+        size = len(players) + len(players) % 2
+        top = 1 << 23
+        computer = ComputerDutchOptimality(size, DynamicUint(1 << 25))
+        for _ in range(size):
+            computer.add_vertex()
+        conflicts = {}
+        for i, a in enumerate(players):
+            for j in range(i + 1, len(players)):
+                if self._is_clean(a, players[j]):
+                    conflicts[i, j] = c = Conflicts.of_pair(a, players[j])
+                    computer.set_edge_weight(i, j, DynamicUint(top - 4096 * c.total - c.strong))
+            if len(players) % 2 and self._may_float(a):
+                computer.set_edge_weight(i, len(players), DynamicUint(top))
+        computer.compute_matching()
+        matching = computer.get_matching()
+        if any(i == j for i, j in enumerate(matching)):
+            return True
+        used = [conflicts[i, j] for i, j in enumerate(matching) if i < j < len(players)]
+        total, strong = sum(c.total for c in used), sum(c.strong for c in used)
+        return total > budget.total or (total == budget.total and strong > budget.strong)
+
+    def _pair_single(self) -> list[tuple[Player, Player]] | None:
+        """For one moved-down player: move on to the next candidate, if the previous one is proven impossible."""
+        mdp = self._mdps[0]
+        for i, resident in enumerate(self._residents):
+            conflicts = Conflicts.of_pair(mdp, resident)
+            others = self._residents[:i] + self._residents[i + 1 :]
+            if not (
+                conflicts.fits(self._bounds)
+                and self._is_clean(mdp, resident)
+                and self._can_reach(others, self._bounds.total - conflicts.total)
+            ):
+                continue
+            budget = self._bounds.minus(conflicts)
+            homogeneous = self._search(others, budget)
+            if homogeneous is not None:
+                return [(mdp, resident), *homogeneous]
+            if not self._cannot_be_paired(others, budget):
+                return None
+        return None
+
     def pair(self) -> list[tuple[Player, Player]] | None:
         """Return the pairs of the bracket, the higher ranked player first, or None if it can not be done directly."""
         # The bounds assume that every moved-down player is paired with a resident.
         if len(self._mdps) > len(self._residents):
             return None
 
-        moved_down = self._pair_moved_down_players()
-        if moved_down is None:
-            return None
-        pairs, remainder, budget = moved_down
+        if len(self._mdps) == 1:
+            try:
+                pairs = self._pair_single()
+            except _UndecidedError:
+                return None
+            if pairs is None:
+                return None
+            homogeneous = []
+        else:
+            moved_down = self._pair_moved_down_players()
+            if moved_down is None:
+                return None
+            pairs, remainder, budget = moved_down
 
-        # Giving up here, instead of revising a moved-down player's partner, is necessary: the pairer would prefer an
-        # exchange under the earlier partner over no exchange under a later one.
-        search = TranspositionSearch(
-            remainder,
-            budget,
-            is_clean=self._is_clean,
-            may_float=self._may_float,
-            can_float=self._can_float,
-            max_steps=20 * self._size + 1000,
-        )
-        try:
-            homogeneous = search.run()
-        except _UndecidedError:
-            return None
-        if homogeneous is None:
-            return None
+            # Giving up here, instead of revising a moved-down player's partner, is necessary: the pairer would prefer
+            # an exchange under the earlier partner over no exchange under a later one.
+            try:
+                homogeneous = self._search(remainder, budget)
+            except _UndecidedError:
+                return None
+            if homogeneous is None:
+                return None
 
         # Without a downfloater, only the completion of the round is left to check.
         if self._size % 2 == 0 and not self._witness.complete(

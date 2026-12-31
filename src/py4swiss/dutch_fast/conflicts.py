@@ -22,9 +22,9 @@ class Conflicts(NamedTuple):
         """Return the conflicts caused by pairing the two players."""
         side = player_1.color_preference.side
         if side != player_2.color_preference.side or side == ColorPreferenceSide.NONE:
-            return cls(0, 0)
+            return _NONE
         weakest = min(player_1.color_preference.strength, player_2.color_preference.strength)
-        return cls(1, int(ColorPreferenceStrength.STRONG <= weakest < ColorPreferenceStrength.ABSOLUTE))
+        return _STRONG if ColorPreferenceStrength.STRONG <= weakest < ColorPreferenceStrength.ABSOLUTE else _MILD
 
     def fits(self, budget: "Conflicts") -> bool:
         """Check whether these conflicts are within the given budget."""
@@ -33,3 +33,7 @@ class Conflicts(NamedTuple):
     def minus(self, other: "Conflicts") -> "Conflicts":
         """Return what is left of this budget after the other conflicts."""
         return Conflicts(self.total - other.total, self.strong - other.strong)
+
+
+# This is called very often, so the three possible results are only created once.
+_NONE, _MILD, _STRONG = Conflicts(0, 0), Conflicts(1, 0), Conflicts(1, 1)

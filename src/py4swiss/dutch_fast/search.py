@@ -70,12 +70,14 @@ class TranspositionSearch:
         may_float: Callable[[Player], bool],
         can_float: Callable[[Player], bool],
         max_steps: int,
+        use_lookahead: bool,
     ) -> None:
         """
         Set up the search.
 
         A pair has to be clean. A downfloater has to pass may_float, which is also used to cut off branches early, and
-        then can_float. max_steps only limits the running time: giving up leads to matching.
+        then can_float. max_steps and use_lookahead only affect the running time and whether the search gives up, never
+        which pairs are found.
         """
         half = len(players) // 2
         self._s1, self._s2 = players[:half], players[half:]
@@ -91,7 +93,8 @@ class TranspositionSearch:
         self._used = [False] * len(self._s2)
 
         # Each S1 player needs a partner of their own, and a downfloater must be eligible to float.
-        self._lookahead = Lookahead(half + self._has_downfloater, len(self._s2), self._is_possible)
+        rows = half + self._has_downfloater
+        self._lookahead = Lookahead(rows, len(self._s2), self._is_possible) if use_lookahead else None
 
     def _is_possible(self, row: int, column: int, budget: Conflicts) -> bool:
         """Check whether the S1 player of the row (or the downfloater) may still get the S2 player of the column."""
@@ -121,7 +124,10 @@ class TranspositionSearch:
         self._colors.update(player_1, player_2, -1)
         self._used[column] = True
 
-        if self._colors.exceeds(budget) or not self._lookahead.choose(row, column, self._used, budget, row + 1):
+        if self._colors.exceeds(budget) or (
+            self._lookahead is not None
+            and not self._lookahead.choose(row, column, self._used, budget, self._budget, row + 1)
+        ):
             self._colors.update(player_1, player_2, 1)
             self._used[column] = False
             return False
@@ -141,18 +147,36 @@ class TranspositionSearch:
         self._used[column] = False
         return column
 
+    @property
+    def ran_out_of_steps(self) -> bool:
+        """Whether the search gave up, so that it might still succeed with more steps or with the lookahead."""
+        return self._steps_left < 0
+
+    def _is_hopeless(self) -> bool:
+        """Check for obvious reasons why there can be no success at all."""
+        columns = range(len(self._s2))
+        return self._colors.exceeds(self._budget) or not all(
+            any(self._is_possible(row, column, self._budget) for column in columns) for row in range(len(self._s1))
+        )
+
     def run(self) -> list[tuple[Player, Player]] | None:
         """Return the pairs of the first success, or None if there is none or the steps run out."""
-        rows = len(self._s1) + self._has_downfloater
-        if not all(self._lookahead.augment(row, self._used, self._budget) for row in range(rows)):
+        if self._is_hopeless():
             return None
+
+        lookahead = self._lookahead
+        if lookahead is not None:
+            rows = range(len(lookahead.row_match))
+            if not all(lookahead.augment(row, self._used, self._budget) for row in rows):
+                return None
 
         start = 0  # first S2 index to try for the next S1 player
 
         # This is a loop instead of a recursion, as brackets can have thousands of players.
         while True:
             if len(self._chosen) < len(self._s1):
-                if any(not self._used[j] and self._try_pair(j) for j in range(start, len(self._s2))):
+                first = max(start, self._used.index(False))  # skips the used players at the top of S2 quickly
+                if any(not self._used[j] and self._try_pair(j) for j in range(first, len(self._s2))):
                     start = 0
                     continue
             elif not self._has_downfloater or self._can_float(self._s2[self._used.index(False)]):
